@@ -1,0 +1,341 @@
+<page-meta root-background-color="{{theme === 'dark' ? '#050811' : '#EDF2F9'}}"></page-meta>
+
+<view class="page-shell theme-{{theme}}">
+  <view class="ambient-stage" aria-hidden="true">
+    <view class="aurora-orb aurora-orb--cyan"></view>
+    <view class="aurora-orb aurora-orb--emerald"></view>
+    <view class="aurora-grid"></view>
+  </view>
+
+  <app-header title="添加体脂秤" mode="back" theme="{{theme}}"></app-header>
+
+  <view class="prov-page">
+  <!-- Clean 3-Step Progress Stepper -->
+  <view class="stepper">
+    <view class="step-node">
+      <view class="step-circle {{step >= 1 ? 'step-circle--active' : ''}} {{step > 1 ? 'step-circle--done' : ''}}">
+        <image wx:if="{{step > 1}}" class="step-check" src="/assets/icons/check-white.png" mode="aspectFit" />
+        <text wx:else>1</text>
+      </view>
+      <text class="step-label {{step >= 1 ? 'step-label--active' : ''}}">确认 2.4G</text>
+    </view>
+
+    <view class="step-bar {{step >= 2 ? 'step-bar--done' : ''}}"></view>
+
+    <view class="step-node">
+      <view class="step-circle {{step >= 2 ? 'step-circle--active' : ''}} {{step > 2 ? 'step-circle--done' : ''}}">
+        <image wx:if="{{step > 2}}" class="step-check" src="/assets/icons/check-white.png" mode="aspectFit" />
+        <text wx:else>2</text>
+      </view>
+      <text class="step-label {{step >= 2 ? 'step-label--active' : ''}}">秤进配网</text>
+    </view>
+
+    <view class="step-bar {{step >= 3 ? 'step-bar--done' : ''}}"></view>
+
+    <view class="step-node">
+      <view class="step-circle {{step >= 3 ? 'step-circle--active' : ''}} {{step > 3 && isSuccess ? 'step-circle--done' : ''}}">
+        <image wx:if="{{step > 3 && isSuccess}}" class="step-check" src="/assets/icons/check-white.png" mode="aspectFit" />
+        <text wx:else>3</text>
+      </view>
+      <text class="step-label {{step >= 3 ? 'step-label--active' : ''}}">配网绑定</text>
+    </view>
+  </view>
+
+  <!-- Step 1: Confirm 2.4G Wi-Fi -->
+  <block wx:if="{{step === 1}}">
+    <view class="step-head">
+      <view class="step-eyebrow">第 1 步 / 共 3 步</view>
+      <view class="step-title">连接 2.4G Wi-Fi</view>
+      <view class="step-sub">斐讯 S7 / S7P 仅支持 2.4G 频段，请确认手机当前未连在 5G 网络上。</view>
+    </view>
+
+    <view class="card wifi-card wifi-card--{{wifiState}}">
+      <view class="wifi-card__top">
+        <view class="wifi-icon-box wifi-icon-box--{{wifiState}}">
+          <image
+            class="wifi-icon-img"
+            src="{{wifiState === 'bad' ? '/assets/icons/wifi-err.png' : (wifiState === 'unknown' ? '/assets/icons/wifi-warn.png' : '/assets/icons/wifi.png')}}"
+            mode="aspectFit"
+          />
+        </view>
+        <view class="wifi-info">
+          <view class="wifi-title-row">
+            <text class="wifi-title">{{wifiTitle}}</text>
+            <text class="badge {{wifiState === 'ok' ? 'badge--normal' : (wifiState === 'bad' ? 'badge--alert' : 'badge--high')}}">
+              {{band}}
+            </text>
+          </view>
+          <view class="wifi-ssid">{{ssid || '未读取到当前 Wi-Fi'}}</view>
+          <view wx:if="{{bssid}}" class="wifi-bssid num">BSSID {{bssid}}</view>
+        </view>
+      </view>
+
+      <view class="wifi-desc">{{wifiDesc}}</view>
+
+      <view class="wifi-refresh-row">
+        <button class="btn btn--secondary btn--small" hover-class="btn--pressed" bindtap="readWifi">
+          <image class="btn-icon-sm icon-adaptive" src="/assets/icons/refresh.png" mode="aspectFit" />
+          <text>重新读取 Wi-Fi</text>
+        </button>
+      </view>
+    </view>
+
+    <view class="callout">
+      <image class="callout__icon" src="/assets/icons/info-teal.png" mode="aspectFit" />
+      <view class="callout__body">
+        <view class="callout__title">路由器是“双频合一 / 5G 优选”？</view>
+        <view class="callout__text">建议临时关闭 5G 或把 2.4G 与 5G 拆分成独立名称。切换频段后，请先关闭再打开手机 Wi-Fi，再点“重新读取”，确保拿到新的 2.4G BSSID。</view>
+      </view>
+    </view>
+  </block>
+
+  <!-- Step 2: Put Scale into Pairing Mode -->
+  <block wx:elif="{{step === 2}}">
+    <view class="step-head">
+      <view class="step-eyebrow">第 2 步 / 共 3 步</view>
+      <view class="step-title">让体脂秤进入配网状态</view>
+      <view class="step-sub">按下面 3 步操作，看到屏幕对角线交替闪烁后继续。</view>
+    </view>
+
+    <!-- Realistic animated S7 LED illustration -->
+    <view class="card scale-demo-card">
+      <view class="scale-frame">
+        <view class="scale-electrodes">
+          <view class="scale-pad"></view>
+          <view class="scale-pad"></view>
+        </view>
+        <view class="scale-led-glass">
+          <view class="led-digits">
+            <!-- Left 7-segment digit: Upper 口 (Phase A) / Lower 口 (Phase B) -->
+            <view class="seg-digit">
+              <view class="seg seg--h seg--a seg--phase-a"></view>
+              <view class="seg seg--v seg--f seg--phase-a"></view>
+              <view class="seg seg--v seg--b seg--phase-a"></view>
+              <view class="seg seg--h seg--g seg--on"></view>
+              <view class="seg seg--v seg--e seg--phase-b"></view>
+              <view class="seg seg--v seg--c seg--phase-b"></view>
+              <view class="seg seg--h seg--d seg--phase-b"></view>
+            </view>
+            <!-- Right 7-segment digit: Lower 口 (Phase A) / Upper 口 (Phase B) -->
+            <view class="seg-digit">
+              <view class="seg seg--h seg--a seg--phase-b"></view>
+              <view class="seg seg--v seg--f seg--phase-b"></view>
+              <view class="seg seg--v seg--b seg--phase-b"></view>
+              <view class="seg seg--h seg--g seg--on"></view>
+              <view class="seg seg--v seg--e seg--phase-a"></view>
+              <view class="seg seg--v seg--c seg--phase-a"></view>
+              <view class="seg seg--h seg--d seg--phase-a"></view>
+            </view>
+          </view>
+          <view class="led-wifi-wrap">
+            <image class="led-wifi-icon" src="/assets/icons/wifi-white.png" mode="aspectFit" />
+          </view>
+        </view>
+        <view class="scale-electrodes">
+          <view class="scale-pad"></view>
+          <view class="scale-pad"></view>
+        </view>
+      </view>
+      <view class="scale-demo-cap">配网中：数码管两个“口”字对角交替闪烁 + Wi-Fi 闪烁</view>
+    </view>
+
+    <view class="card card--flush checklist-card">
+      <view class="check-item">
+        <view class="check-num">1</view>
+        <view class="check-body">
+          <view class="check-title">轻压秤面唤醒开机</view>
+          <view class="check-desc">屏幕亮起并显示 0.00 后进行下一步。</view>
+        </view>
+      </view>
+      <view class="check-item">
+        <view class="check-num">2</view>
+        <view class="check-body">
+          <view class="check-title">轻按 RESET 键（不要长按）</view>
+          <view class="check-desc">短按一下后，屏幕上的 Wi-Fi 图标会开始闪烁。</view>
+        </view>
+      </view>
+      <view class="check-item">
+        <view class="check-num">3</view>
+        <view class="check-body">
+          <view class="check-title">确认数码管两个“口”字对角交替闪烁</view>
+          <view class="check-desc">出现“左上+右下”与“右上+左下”两个“口”字交替闪烁，即表示已进入配网状态。</view>
+        </view>
+      </view>
+    </view>
+  </block>
+
+  <!-- Step 3: Enter Wi-Fi Password -->
+  <block wx:elif="{{step === 3}}">
+    <view class="step-head">
+      <view class="step-eyebrow">第 3 步 / 共 3 步</view>
+      <view class="step-title">输入 Wi-Fi 密码</view>
+      <view class="step-sub">核对 2.4G Wi-Fi 名称并输入密码，完成后将向体脂秤广播配网信息。</view>
+    </view>
+
+    <view class="card">
+      <view class="field">
+        <view class="field-label">2.4G Wi-Fi 名称（SSID）</view>
+        <input
+          class="input"
+          value="{{ssid}}"
+          data-field="ssid"
+          cursor-spacing="120"
+          bindinput="onInput"
+          placeholder="请输入 2.4G Wi-Fi 名称"
+        />
+      </view>
+
+      <view class="field">
+        <view class="field-label">Wi-Fi 密码</view>
+        <view class="pwd-wrap">
+          <input
+            class="pwd-input"
+            password="{{!showPassword}}"
+            value="{{password}}"
+            data-field="password"
+            cursor-spacing="120"
+            bindinput="onInput"
+            placeholder="请输入 Wi-Fi 密码"
+          />
+          <view class="pwd-toggle" bindtap="togglePassword" hover-class="tap-opacity" role="button">
+            {{showPassword ? '隐藏' : '显示'}}
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <view wx:if="{{!bssid}}" class="callout callout--warn">
+      <image class="callout__icon" src="/assets/icons/alert-amber.png" mode="aspectFit" />
+      <view class="callout__body">
+        <view class="callout__title">未自动读取到 BSSID</view>
+        <view class="callout__text">请展开下方“高级设置”手动填写 2.4G 路由器的 BSSID（MAC 地址）。</view>
+      </view>
+    </view>
+
+    <view class="card card--flush adv-card">
+      <view class="adv-toggle" bindtap="toggleAdvanced" hover-class="tap-row" role="button">
+        <text class="adv-toggle__text">高级设置（BSSID 与网关地址）</text>
+        <text class="adv-toggle__state">{{showAdvanced ? '收起' : '展开'}}</text>
+      </view>
+
+      <view wx:if="{{showAdvanced}}" class="adv-body">
+        <view class="field">
+          <view class="field-label">2.4G BSSID</view>
+          <input class="input num" value="{{bssid}}" data-field="bssid" cursor-spacing="120" bindinput="onInput" placeholder="AA:BB:CC:DD:EE:FF" />
+        </view>
+        <view class="field">
+          <view class="field-label">网关服务器 IP</view>
+          <input class="input num" value="{{serverIp}}" data-field="serverIp" cursor-spacing="120" bindinput="onInput" placeholder="例如 192.168.1.10" />
+        </view>
+        <view class="adv-row-2">
+          <view class="field adv-col">
+            <view class="field-label">TCP 端口</view>
+            <input class="input num" type="number" value="{{serverPort}}" data-field="serverPort" cursor-spacing="120" bindinput="onInput" placeholder="30101" />
+          </view>
+          <view class="field adv-col">
+            <view class="field-label">本机局域网 IP</view>
+            <input class="input num" value="{{localIp}}" data-field="localIp" cursor-spacing="120" bindinput="onInput" placeholder="自动读取" />
+          </view>
+        </view>
+        <view class="field-hint">端口默认 30101，通常保持自动读取的值即可。</view>
+      </view>
+    </view>
+
+    <view class="callout">
+      <image class="callout__icon" src="/assets/icons/info-teal.png" mode="aspectFit" />
+      <view class="callout__body">
+        <view class="callout__title">配网时请保持小程序在前台</view>
+        <view class="callout__text">广播过程大约需要 15–60 秒；如首次超时，重新轻按秤的 RESET 键后再试一次即可。</view>
+      </view>
+    </view>
+  </block>
+
+  <!-- Step 4: Provisioning Progress & Result -->
+  <block wx:elif="{{step === 4}}">
+    <view class="card result-card">
+      <view class="result-badge {{isSuccess ? 'result-badge--ok' : (progressFail ? 'result-badge--fail' : 'result-badge--busy')}}">
+        <image
+          wx:if="{{isSuccess}}"
+          class="result-icon"
+          src="/assets/icons/check-white.png"
+          mode="aspectFit"
+        />
+        <image
+          wx:elif="{{progressFail}}"
+          class="result-icon"
+          src="/assets/icons/alert.png"
+          mode="aspectFit"
+        />
+        <image
+          wx:else
+          class="result-icon result-icon--pulse"
+          src="/assets/icons/wifi.png"
+          mode="aspectFit"
+        />
+      </view>
+
+      <view class="result-title">
+        {{isSuccess ? '配网并绑定成功' : (progressFail ? '本次配网未成功' : '正在配网连接中')}}
+      </view>
+      <view class="result-sub">{{progressText}}</view>
+
+      <view class="prog-header">
+        <text class="prog-label">{{isSuccess ? '已完成' : (progressFail ? '已中止' : '配网进度')}}</text>
+        <text class="prog-pct num">{{progress}}%</text>
+      </view>
+      <view class="prog-track">
+        <view
+          class="prog-fill {{progressFail ? 'prog-fill--fail' : ''}}"
+          style="width: {{progress}}%;"
+        ></view>
+      </view>
+
+      <view wx:if="{{isSuccess}}" class="result-note">
+        体脂秤已成功接入局域网网关。现在可以站上秤测量一次，数据会自动同步到首页。
+      </view>
+      <view wx:elif="{{progressFail}}" class="result-note result-note--err">
+        {{errorText}}
+      </view>
+      <view wx:else class="result-note">
+        请保持屏幕常亮并停留在当前页面，正在等待体脂秤握手响应…
+      </view>
+
+      <view class="result-actions">
+        <button wx:if="{{isSuccess}}" class="btn" hover-class="btn--pressed" bindtap="finish">完成并查看首页</button>
+        <block wx:elif="{{progressFail}}">
+          <button class="btn btn--ghost res-half" hover-class="btn--pressed" bindtap="backToStart">返回检查</button>
+          <button class="btn res-half" hover-class="btn--pressed" bindtap="retry">重新配网</button>
+        </block>
+        <button wx:else class="btn btn--ghost" hover-class="btn--pressed" bindtap="cancel">取消配网</button>
+      </view>
+    </view>
+
+    <view class="log-toggle-wrap">
+      <text class="log-toggle-btn" bindtap="toggleLogs">
+        {{showLogs ? '收起诊断日志' : '展开配网诊断日志'}}
+      </text>
+    </view>
+
+    <view wx:if="{{showLogs}}" class="log-card">
+      <view class="log-card__head">
+        <text class="log-card__title">诊断日志（{{logs.length}}）</text>
+        <view class="log-card__ops">
+          <text class="log-op" bindtap="copyLogs">复制</text>
+          <text class="log-op" bindtap="clearLogs">清空</text>
+        </view>
+      </view>
+      <scroll-view class="log-scroll" scroll-y="true">
+        <view wx:for="{{logs}}" wx:key="*this" class="log-line">{{item}}</view>
+      </scroll-view>
+    </view>
+  </block>
+
+  <!-- Sticky Bottom Action Bar (Steps 1-3) -->
+  <view wx:if="{{step < 4}}" class="bottom-bar">
+    <button wx:if="{{step > 1}}" class="btn btn--ghost bar-half" hover-class="btn--pressed" bindtap="prevStep">上一步</button>
+    <button class="btn {{step > 1 ? 'bar-half' : 'bar-full'}}" hover-class="btn--pressed" bindtap="nextStep">
+      {{step === 3 ? '开始配网' : '下一步'}}
+    </button>
+  </view>
+  </view>
+</view>

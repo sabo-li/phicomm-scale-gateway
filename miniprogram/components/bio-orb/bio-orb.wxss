@@ -1,0 +1,65 @@
+.orb-stage {
+  position: relative;
+  width: 248rpx;
+  height: 248rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  flex: none;
+  transition: transform 0.18s cubic-bezier(0.22, 1.12, 0.36, 1);
+}
+
+.orb-stage--pressed {
+  transform: scale(0.95);
+}
+
+.orb-canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 248rpx;
+  height: 248rpx;
+}
+
+.orb-readout {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  pointer-events: none;
+}
+
+.orb-kicker {
+  font-size: 19rpx;
+  font-weight: 600;
+  letter-spacing: 1rpx;
+  color: #8394AE;
+}
+
+.orb-score {
+  font-size: 56rpx;
+  font-weight: 800;
+  line-height: 1.06;
+  letter-spacing: -1.5rpx;
+  color: #F8FAFC;
+  margin-top: 2rpx;
+}
+
+.orb-sub {
+  font-size: 19rpx;
+  font-weight: 600;
+  color: #67E8F9;
+  margin-top: 4rpx;
+  max-width: 152rpx;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.orb-stage.theme-light .orb-kicker { color: #55657D; }
+.orb-stage.theme-light .orb-score { color: #0B1324; }
+.orb-stage.theme-light .orb-sub { color: #0369A1; }

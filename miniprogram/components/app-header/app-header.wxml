@@ -1,0 +1,66 @@
+<view class="header-host theme-{{theme}}">
+  <view
+    class="app-header {{sticky ? 'app-header--fixed' : ''}}"
+    style="padding-top: {{statusBarHeight}}px;"
+  >
+    <view
+      wx:if="{{mode === 'back'}}"
+      class="app-header__bar app-header__bar--back"
+      style="height: {{navHeight}}px;"
+    >
+      <view
+        class="app-header__back"
+        bindtap="onBack"
+        hover-class="app-header__back--pressed"
+        aria-label="返回上一页"
+        role="button"
+      >
+        <view class="back-chev"></view>
+      </view>
+      <view class="app-header__title-center">{{title}}</view>
+    </view>
+
+    <view
+      wx:else
+      class="app-header__bar app-header__bar--tab"
+      style="height: {{navHeight}}px; padding-right: {{rightPad}}px;"
+    >
+      <view class="app-header__brand">
+        <view class="brand-mark" aria-hidden="true">
+          <view class="brand-mark__ring"></view>
+          <view class="brand-mark__core"></view>
+        </view>
+        <text class="app-header__title-left">{{title}}</text>
+        <view
+          wx:if="{{statusText}}"
+          class="status-chip {{statusTone ? 'status-chip--' + statusTone : ''}}"
+        >
+          <view class="status-chip__dot"></view>
+          <text class="status-chip__text">{{statusText}}</text>
+        </view>
+      </view>
+      <view class="app-header__slot">
+        <slot name="right"></slot>
+        <view
+          wx:if="{{showThemeToggle}}"
+          class="theme-btn"
+          bindtap="onToggleTheme"
+          hover-class="theme-btn--pressed"
+          aria-label="切换深浅色主题"
+          role="button"
+        >
+          <view wx:if="{{theme === 'dark'}}" class="glyph-sun">
+            <view class="glyph-sun__core"></view>
+          </view>
+          <view wx:else class="glyph-moon"></view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view
+    wx:if="{{sticky}}"
+    class="app-header__spacer"
+    style="height: {{statusBarHeight + navHeight}}px;"
+  ></view>
+</view>

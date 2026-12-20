@@ -1,0 +1,28 @@
+[package]
+name = "phicomm-scale-gateway"
+version = "1.0.0"
+edition = "2021"
+license = "MIT"
+description = "Local gateway & multi-platform client (Web, WeChat Mini Program, Home Assistant) for Phicomm S7/S7P smart scales"
+readme = "README.md"
+homepage = "https://github.com/sabo-li/phicomm-scale-gateway"
+repository = "https://github.com/sabo-li/phicomm-scale-gateway"
+keywords = ["phicomm", "scale", "iot", "home-assistant", "esptouch"]
+categories = ["hardware-support", "web-programming::http-server"]
+
+[dependencies]
+serde_json = "1"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+tiny_http = "0.12"
+rpassword = "7"
+
+[dev-dependencies]
+sha2 = "0.10"
+
+[[bin]]
+name = "phicomm-scale-gateway"
+path = "src/main.rs"
+
+[[bin]]
+name = "phicomm-scale-setup"
+path = "src/bin/phicomm-scale-setup.rs"

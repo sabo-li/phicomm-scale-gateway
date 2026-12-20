@@ -1,0 +1,8 @@
+<view class="orb-stage theme-{{theme}}" bindtap="onOrbTap" hover-class="orb-stage--pressed">
+  <canvas id="orbCanvas" type="2d" class="orb-canvas"></canvas>
+  <view class="orb-readout">
+    <text class="orb-kicker">综合评分</text>
+    <text class="orb-score num">{{scoreText}}</text>
+    <text class="orb-sub">{{subText}}</text>
+  </view>
+</view>

@@ -1,0 +1,11 @@
+# WeChat Mini Program Design System — 脂商秤 (Phicomm Scale Gateway)
+
+> Synchronized with root [DESIGN.md](../DESIGN.md) and Web Dashboard. Tailored for WeChat Mini Program WXSS, Canvas 2D (`bio-orb`, `spark-line`, `trend-chart`), `custom-tab-bar`, and system-following Dark & Light spatial-glass modes.
+
+## Key Platform Rules
+1. **Follow-System Dual Polarity (`app.js` + `page-meta`)**: Defaults to **`auto` (跟随系统)** matching WeChat/OS Dark (`#050811`) or Light (`#EDF2F9`) appearance seamlessly, with manual 3-way `跟随 / 浅色 / 深色` switch in Settings. Explicit `theme` prop propagates across Shadow-isolated custom components; button styles explicitly override WeChat `style: "v2"` default width to prevent multi-line button deformation.
+2. **60fps Canvas 2D Orbital Score Ring & Sparkline**: Native Canvas 2D `<bio-orb>` renders the rotating 60-tick bezel, dual-gradient score arc, gentle pulse wave, scan shockwave on record switch, and clean dashed amber ring labeled `仅测体重` when body fat is absent. `<spark-line>` renders the recent weight curve right inside the hero card alongside the `ideal_weight_kg` (`-10% ~ +10%`) corridor.
+3. **2×2 Core Bento + 15-Segment Visceral Array + Tissue Composition**: Geometric category icon badges, 15-segment visceral bar (`1–59` with `+N` overflow badge), and 4-segment stacked tissue composition bar (water / protein / fat / bone in `公斤`). Plain human copy everywhere — zero raw `Ω`, zero `50kHz`, zero `"光谱"`.
+4. **Stock-Grade Single-Axis Trend & Monthly Grouped History**: Independent **`体重`** (showing dashed **`理想体重`** reference line & reference value), **`BMI`**, **`体脂率`**, **`肌肉量`**, **`内脏脂肪`**, and **`综合对比`** tabs. 1+1 screen progressive loading (zero 7d/30d/90d/All tabs), monthly grouped history with `全部记录 / 含体脂 / 仅测体重` filter pills.
+5. **7-Segment LED Pairing Display & Hidden Developer Demo Mode**: Exact alternating dual 7-segment LED simulation (zero `"背面"` copy). Developer Demo Mode (24 sample records + simulated weigh-in) stays completely hidden from normal users and is unlocked only by tapping the brand logo/title 5 times on「我的 → 关于」.
+6. **Clinical Unit Invariants**: Unified Chinese unit toggle `公斤` (2 decimals) / `斤` (1 decimal); muscle mass, bone mass, fat mass, water mass, protein mass, and lean body mass stay strictly in `公斤`. Zero `target_weight_kg`, zero CSV export UI, zero emojis.

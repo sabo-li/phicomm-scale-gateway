@@ -1,0 +1,288 @@
+<page-meta root-background-color="{{theme === 'dark' ? '#050811' : '#EDF2F9'}}"></page-meta>
+
+<view class="page-shell theme-{{theme}}">
+  <view class="ambient-stage" aria-hidden="true">
+    <view class="aurora-orb aurora-orb--cyan"></view>
+    <view class="aurora-orb aurora-orb--emerald"></view>
+    <view class="aurora-grid"></view>
+  </view>
+
+  <app-header
+    title="趋势"
+    mode="tab"
+    statusText="{{demoMode ? '演示模式' : ''}}"
+    statusTone="{{demoMode ? 'demo' : ''}}"
+    theme="{{theme}}"
+    bind:toggletheme="onThemeToggled"
+  ></app-header>
+
+  <view class="page page--tab">
+    <!-- Gateway not set & not in Demo Mode -->
+    <view wx:if="{{!hasGateway && !demoMode}}" class="empty-card">
+      <view class="empty-badge">
+        <image class="empty-badge-icon" src="/assets/icons/gateway.png" mode="aspectFit" />
+      </view>
+      <view class="empty-title">尚未配置网关</view>
+      <view class="empty-text">配置局域网网关地址后，即可查看体重、BMI、体脂率与肌肉量等长期变化曲线。</view>
+      <view class="empty-actions">
+        <button class="btn" hover-class="btn--pressed" bindtap="goSettings">前往“我的”设置网关</button>
+      </view>
+    </view>
+
+    <!-- Initial loading -->
+    <block wx:elif="{{loading && !recordCount}}">
+      <view class="card">
+        <view class="skeleton sk-bar"></view>
+        <view class="skeleton sk-chart"></view>
+      </view>
+      <view class="card">
+        <view class="skeleton sk-row"></view>
+        <view class="skeleton sk-row"></view>
+      </view>
+    </block>
+
+    <!-- Error with no data -->
+    <view wx:elif="{{error && !recordCount}}" class="empty-card">
+      <view class="empty-badge empty-badge--err">
+        <image class="empty-badge-icon" src="/assets/icons/alert.png" mode="aspectFit" />
+      </view>
+      <view class="empty-title">趋势暂时不可用</view>
+      <view class="empty-text">{{error}}</view>
+      <view class="empty-actions">
+        <button class="btn" hover-class="btn--pressed" bindtap="retry">重试加载</button>
+      </view>
+    </view>
+
+    <!-- Empty records -->
+    <view wx:elif="{{!recordCount}}" class="empty-card">
+      <view class="empty-badge">
+        <image class="empty-badge-icon" src="/assets/icons/activity.png" mode="aspectFit" />
+      </view>
+      <view class="empty-title">还没有趋势记录</view>
+      <view class="empty-text">完成上秤测量后，体重、BMI、体脂率、肌肉量与内脏脂肪的变化曲线将自动绘制在这里。</view>
+    </view>
+
+    <!-- Main Trend & Monthly History View -->
+    <block wx:else>
+      <view wx:if="{{offlineCached}}" class="offline-banner offline-banner--cache">
+        <view class="offline-banner__left">
+          <image class="offline-banner__icon" src="/assets/icons/alert-amber.png" mode="aspectFit" />
+          <text class="offline-banner__text">离线只读 · 上次同步 {{offlineCachedAt || '较早'}}</text>
+        </view>
+        <view class="offline-banner__btn" bindtap="retry" hover-class="tap-opacity">重连</view>
+      </view>
+      <view wx:elif="{{error}}" class="offline-banner">
+        <view class="offline-banner__left">
+          <image class="offline-banner__icon" src="/assets/icons/alert.png" mode="aspectFit" />
+          <text class="offline-banner__text">{{error}}</text>
+        </view>
+        <view class="offline-banner__btn" bindtap="retry" hover-class="tap-opacity">重试</view>
+      </view>
+
+      <!-- Metric Selector Pills -->
+      <scroll-view class="metric-tabs-scroll" scroll-x="true" show-scrollbar="false">
+        <view class="metric-tabs">
+          <view
+            wx:for="{{metricTabs}}"
+            wx:key="key"
+            class="metric-pill {{activeMetric === item.key ? 'metric-pill--on' : ''}}"
+            data-key="{{item.key}}"
+            bindtap="selectMetric"
+            hover-class="tap-opacity"
+            role="button"
+          >
+            <view class="metric-pill__dot" style="background: {{item.color}};"></view>
+            <text>{{item.label}}</text>
+          </view>
+        </view>
+      </scroll-view>
+
+      <!-- Stock-Style Dual-Axis Interactive Chart Card -->
+      <view class="card chart-card">
+        <view class="chart-toolbar">
+          <view class="range-caption">
+            <text wx:if="{{loadingOlder}}" class="range-caption__busy">正在加载更早记录…</text>
+            <text wx:elif="{{visibleRangeText}}" class="range-caption__date num">{{visibleRangeText}}</text>
+            <text wx:else class="range-caption__date">共 {{totalCount}} 条</text>
+          </view>
+
+          <view class="zoom-btns">
+            <view
+              wx:if="{{!isAtLatest}}"
+              class="latest-btn"
+              bindtap="jumpLatest"
+              hover-class="tap-opacity"
+              role="button"
+            >回最新</view>
+            <view class="zoom-btn" bindtap="zoomOut" hover-class="tap-opacity" aria-label="缩小时间轴" role="button">−</view>
+            <view class="zoom-btn" bindtap="zoomIn" hover-class="tap-opacity" aria-label="放大时间轴" role="button">+</view>
+          </view>
+        </view>
+
+        <!-- Live Stock Crosshair HUD -->
+        <view wx:if="{{inspectInfo}}" class="inspect-hud">
+          <view class="inspect-hud__top">
+            <text class="inspect-hud__time">{{inspectInfo.timeText}}</text>
+            <view class="inspect-hud__ops">
+              <view class="inspect-hud__detail" bindtap="openInspectDetail" hover-class="tap-opacity">详情 ›</view>
+              <view class="inspect-hud__close" bindtap="closeInspect" hover-class="tap-opacity" aria-label="关闭准星">
+                <text class="inspect-hud__close-x">×</text>
+              </view>
+            </view>
+          </view>
+
+          <view wx:if="{{!inspectInfo.isMulti}}" class="inspect-hud__single">
+            <view class="inspect-hud__val-line">
+              <view class="inspect-dot" style="background: {{inspectInfo.color}};"></view>
+              <text class="inspect-hud__label">{{inspectInfo.label}}</text>
+              <text class="inspect-hud__val num">{{inspectInfo.valueText}}</text>
+              <text class="inspect-hud__unit" wx:if="{{inspectInfo.unit}}">{{inspectInfo.unit}}</text>
+            </view>
+            <view class="inspect-hud__chips">
+              <text wx:if="{{inspectInfo.bmiBadge}}" class="badge badge--high">{{inspectInfo.bmiBadge}}</text>
+              <text wx:if="{{inspectInfo.fatBadge}}" class="badge badge--neutral">{{inspectInfo.fatBadge}}</text>
+              <text
+                wx:if="{{inspectInfo.deltaText}}"
+                class="inspect-hud__delta inspect-hud__delta--{{inspectInfo.deltaTone}}"
+              >{{inspectInfo.deltaText}}</text>
+            </view>
+          </view>
+
+          <view wx:else class="inspect-hud__multi">
+            <view class="inspect-chip" wx:for="{{inspectInfo.items}}" wx:key="key">
+              <view class="inspect-dot" style="background: {{item.color}};"></view>
+              <text class="inspect-chip__label">{{item.label}}</text>
+              <text class="inspect-chip__val num">{{item.valueText}}</text>
+            </view>
+          </view>
+        </view>
+
+        <!-- Summary Strip (Latest + Ideal Reference or Max / Min) -->
+        <view wx:else class="stat-strip">
+          <view class="stat-box">
+            <text class="stat-label">{{activeMetricLabel}}（最新）</text>
+            <view class="stat-val-line">
+              <text class="stat-val num">{{stats.latest}}</text>
+              <text class="stat-unit" wx:if="{{activeMetricUnit}}">{{activeMetricUnit}}</text>
+            </view>
+          </view>
+          <view class="stat-box stat-box--right">
+            <text class="stat-label">{{idealStatText ? '理想体重参考' : '窗口最高 / 最低'}}</text>
+            <view class="stat-val-line stat-val-line--right">
+              <text class="stat-val stat-val--sm num">{{idealStatText || (stats.max + ' / ' + stats.min)}}</text>
+            </view>
+          </view>
+        </view>
+
+        <!-- 60fps Stock-Style Native Canvas 2D Dual-Axis Chart -->
+        <view class="trend-chart-wrap">
+          <trend-chart
+            id="trend-chart"
+            points="{{chartPoints}}"
+            series="{{chartSeries}}"
+            dualSeries="{{dualSeries}}"
+            mode="{{chartMode}}"
+            reference="{{chartReference}}"
+            initialCount="{{initialCount}}"
+            hasMore="{{hasMoreRemote}}"
+            theme="{{theme}}"
+            bind:rangechange="onChartRangeChange"
+            bind:inspect="onChartInspect"
+            bind:needolder="onNeedOlder"
+            bind:reachedlatest="checkLatest"
+          ></trend-chart>
+        </view>
+
+        <!-- Toggleable Multi-Line Legend (综合对比 mode) -->
+        <view wx:if="{{activeMetric === 'all'}}" class="legend-section">
+          <view class="legend-bar">
+            <view
+              class="legend-pill {{item.enabled ? 'legend-pill--on' : 'legend-pill--off'}}"
+              wx:for="{{legendItems}}"
+              wx:key="key"
+              data-key="{{item.key}}"
+              bindtap="toggleLegendSeries"
+              hover-class="tap-opacity"
+              role="button"
+            >
+              <view class="legend-line legend-line--{{item.lineStyle}}" style="border-color: {{item.color}};"></view>
+              <text>{{item.label}}</text>
+            </view>
+          </view>
+          <view class="legend-note">多指标按各自可见区间归一化同屏展示，点按图例可开关曲线，点按/长按画布查看真实数值。</view>
+        </view>
+
+        <view class="chart-foot">
+          <text>左右滑动自动加载更早数据 · 双指缩放 · 点按查数</text>
+          <text class="num">{{recordCount}} / {{totalCount}}</text>
+        </view>
+      </view>
+
+      <!-- Monthly Grouped Measurement History + Filter -->
+      <view class="section-head">
+        <text class="section-title">历史测量记录</text>
+        <text class="section-note section-note--muted">共 {{filteredCount}} 条 · 点按看详情</text>
+      </view>
+
+      <view class="hist-filter-bar">
+        <view
+          wx:for="{{historyFilters}}"
+          wx:key="key"
+          class="hist-filter-pill {{historyFilter === item.key ? 'hist-filter-pill--on' : ''}}"
+          data-filter="{{item.key}}"
+          bindtap="selectHistoryFilter"
+          hover-class="tap-opacity"
+          role="button"
+        >{{item.label}}</view>
+      </view>
+
+      <view wx:if="{{!monthGroups.length}}" class="card empty-filter-card">
+        <text class="empty-filter-text">当前筛选条件下暂无匹配记录</text>
+      </view>
+
+      <block wx:for="{{monthGroups}}" wx:key="title" wx:for-item="group">
+        <view class="month-group-title num">{{group.title}}</view>
+        <view class="card card--flush">
+          <view
+            class="history-row"
+            wx:for="{{group.items}}"
+            wx:key="id"
+            data-id="{{item.id}}"
+            bindtap="openDetail"
+            hover-class="tap-row"
+            role="button"
+          >
+            <view class="history-row__left">
+              <view class="history-row__weight-line">
+                <text class="history-row__weight num">{{item.weightText}}</text>
+                <text class="history-row__unit">{{item.weightUnitLabel}}</text>
+                <text
+                  wx:if="{{item.deltaText}}"
+                  class="history-row__delta history-row__delta--{{item.deltaTone}}"
+                >{{item.deltaText}}</text>
+              </view>
+              <view class="history-row__time">{{item.dateText}} · {{item.clockText}}</view>
+            </view>
+
+            <view class="history-row__right">
+              <view class="history-row__meta">
+                <text class="history-row__fat">{{item.hasFat ? ('体脂 ' + item.fatText) : item.fatText}}</text>
+                <view class="history-row__tags">
+                  <text wx:if="{{item.bmiText}}" class="history-row__bmi">{{item.bmiText}}</text>
+                  <text wx:if="{{item.hasScore}}" class="badge badge--{{item.scoreTone}}">{{item.scoreText}}</text>
+                </view>
+              </view>
+              <view class="row-chev"></view>
+            </view>
+          </view>
+        </view>
+      </block>
+
+      <view wx:if="{{hasMoreLocal || hasMoreRemote}}" class="more-wrap">
+        <button class="btn btn--ghost" hover-class="btn--pressed" bindtap="loadMoreList" disabled="{{loadingOlder}}">
+          {{loadingOlder ? '加载中…' : '加载更多记录'}}
+        </button>
+      </view>
+    </block>
+  </view>
+</view>

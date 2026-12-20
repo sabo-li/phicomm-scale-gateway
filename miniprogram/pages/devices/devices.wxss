@@ -1,0 +1,160 @@
+.device-card {
+  padding: 28rpx;
+}
+
+.device-top {
+  display: flex;
+  align-items: center;
+  gap: 22rpx;
+}
+
+.device-icon-box {
+  width: 88rpx;
+  height: 88rpx;
+  border-radius: 26rpx;
+  background: var(--brand-soft);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+.device-icon-img {
+  width: 48rpx;
+  height: 48rpx;
+}
+
+.device-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.device-name-row {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  flex-wrap: wrap;
+}
+
+.device-name {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.device-mac {
+  margin-top: 8rpx;
+  display: inline-block;
+  padding: 4rpx 14rpx;
+  border-radius: 10rpx;
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  font-size: 23rpx;
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Monaco, monospace;
+}
+
+.device-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
+  margin-top: 24rpx;
+  padding-top: 20rpx;
+  border-top: 1rpx solid var(--border);
+}
+
+.device-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 6rpx;
+  font-size: 23rpx;
+  color: var(--text-muted);
+}
+
+.device-seen {
+  color: var(--text-secondary);
+}
+
+.device-ops {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  flex: none;
+}
+
+.device-rename {
+  display: inline-flex;
+  align-items: center;
+  gap: 6rpx;
+  padding: 12rpx 22rpx;
+  border-radius: var(--radius-pill);
+  background: var(--brand-soft);
+  color: var(--brand-deep);
+  font-size: 24rpx;
+  font-weight: 600;
+}
+
+.device-op-icon {
+  width: 24rpx;
+  height: 24rpx;
+  display: block;
+}
+
+.device-unbind {
+  flex: none;
+  padding: 12rpx 24rpx;
+  border-radius: var(--radius-pill);
+  background: var(--tone-alert-bg);
+  color: var(--tone-alert);
+  font-size: 24rpx;
+  font-weight: 600;
+}
+
+.device-reactivate {
+  flex: none;
+  padding: 12rpx 26rpx;
+  border-radius: var(--radius-pill);
+  background: var(--brand-fill);
+  color: #FFFFFF;
+  font-size: 24rpx;
+  font-weight: 600;
+}
+
+.device-card--inactive {
+  opacity: 0.92;
+}
+
+.device-icon-box--muted {
+  background: var(--bg-muted);
+  opacity: 0.72;
+}
+
+.empty-active-card {
+  padding: 28rpx;
+  text-align: center;
+}
+
+.empty-active-text {
+  font-size: 25rpx;
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+
+.add-btn {
+  margin-top: 8rpx;
+  margin-bottom: 24rpx;
+}
+
+.dev-tip {
+  margin-top: 4rpx;
+}
+
+.sk-dev {
+  height: 150rpx;
+  width: 100%;
+  margin-bottom: 20rpx;
+}
+
+.sk-dev:last-child {
+  margin-bottom: 0;
+}

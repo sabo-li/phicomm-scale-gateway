@@ -1,0 +1,23 @@
+[Unit]
+Description=Phicomm Scale Gateway
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=s7
+Group=s7
+WorkingDirectory=/opt/phicomm-scale-gateway
+# 如需公网反代或开启接口鉴权，可取消下方注释并设置强口令：
+# Environment=PHICOMM_API_TOKEN=replace-with-strong-token
+ExecStart=/opt/phicomm-scale-gateway/phicomm-scale-gateway --data-dir /var/lib/phicomm-scale-gateway --web-dir /opt/phicomm-scale-gateway/web --http-port 8088
+Restart=always
+RestartSec=2
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/phicomm-scale-gateway
+
+[Install]
+WantedBy=multi-user.target

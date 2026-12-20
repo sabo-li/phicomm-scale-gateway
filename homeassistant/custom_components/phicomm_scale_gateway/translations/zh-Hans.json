@@ -1,0 +1,75 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "连接脂商秤本地网关（斐讯 S7 / S7P）",
+        "description": "输入局域网内 phicomm-scale-gateway 服务的访问地址（推荐宿主机原生部署，确保体脂秤配网与通信在同一网段）。",
+        "data": {
+          "base_url": "网关地址",
+          "api_token": "API 访问令牌（可选）",
+          "scan_interval": "轮询间隔（秒）"
+        },
+        "data_description": {
+          "base_url": "例如：http://192.168.1.10:8088",
+          "api_token": "仅当网关启动参数开启 --api-token 时需要填写。",
+          "scan_interval": "范围 10–3600 秒，默认 30 秒。"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "无法连接到网关，请检查局域网连通性与 8088 端口。",
+      "invalid_auth": "认证失败，请核对 API Bearer Token。",
+      "invalid_url": "请输入有效的 http:// 或 https:// 网关地址。",
+      "unknown": "连接网关时发生未知错误。"
+    },
+    "abort": {
+      "already_configured": "该网关地址已经添加过了。"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "脂商秤网关选项",
+        "data": {
+          "api_token": "API 访问令牌（可选）",
+          "scan_interval": "轮询间隔（秒）"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "weight": { "name": "体重" },
+      "ideal_weight": { "name": "理想体重" },
+      "bmi": { "name": "BMI" },
+      "body_fat_percent": { "name": "体脂率" },
+      "fat_mass": { "name": "脂肪量" },
+      "muscle_mass": { "name": "肌肉量" },
+      "muscle_percent": { "name": "肌肉率" },
+      "skeletal_muscle": { "name": "骨骼肌量" },
+      "water_percent": { "name": "水分率" },
+      "water_mass": { "name": "水分重量" },
+      "protein_percent": { "name": "蛋白质率" },
+      "protein_mass": { "name": "蛋白质重量" },
+      "bone_mass": { "name": "骨量" },
+      "lbm": { "name": "去脂体重" },
+      "visceral_fat_level": { "name": "内脏脂肪等级" },
+      "bmr": { "name": "基础代谢" },
+      "metabolic_age": { "name": "体年龄" },
+      "body_score": { "name": "健康评分" },
+      "obesity_degree": { "name": "肥胖度" },
+      "body_type": { "name": "体型判定" },
+      "fat_grade": { "name": "体脂分级" },
+      "impedance": { "name": "生物电阻抗" },
+      "record_count": { "name": "历史记录数" }
+    },
+    "binary_sensor": {
+      "scale_online": { "name": "体脂秤在线" },
+      "handle_contact_issue": { "name": "电极接触异常" }
+    },
+    "button": {
+      "refresh_now": { "name": "立即同步" },
+      "recompute_history": { "name": "重算历史体脂" }
+    }
+  }
+}

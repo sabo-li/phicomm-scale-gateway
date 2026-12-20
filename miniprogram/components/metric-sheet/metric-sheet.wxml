@@ -1,0 +1,121 @@
+<view wx:if="{{visible && metric}}" class="ms-host theme-{{theme}}">
+  <view class="ms-mask" bindtap="onClose" catchtouchmove="noop"></view>
+  <view class="ms-panel" catchtap="noop" role="dialog" aria-label="{{metric.label}}详情">
+    <view class="ms-top" catchtouchmove="noop">
+      <view class="ms-handle"></view>
+
+      <view class="ms-head">
+        <view class="ms-head-left">
+          <text class="ms-title">{{metric.label}}</text>
+          <view
+            wx:if="{{metric.status && metric.status.label}}"
+            class="ms-badge ms-badge--{{metric.status.level}}"
+          >{{metric.status.label}}</view>
+        </view>
+        <view
+          class="ms-close"
+          bindtap="onClose"
+          hover-class="ms-close--pressed"
+          aria-label="关闭"
+          role="button"
+        >
+          <text class="ms-close-x">×</text>
+        </view>
+      </view>
+    </view>
+
+    <scroll-view
+      class="ms-scroll {{metric.scale ? 'ms-scroll--tall' : 'ms-scroll--compact'}}"
+      scroll-y="true"
+      enhanced="true"
+      bounces="false"
+      show-scrollbar="true"
+      scroll-top="{{scrollTop}}"
+    >
+      <view class="ms-scroll-inner">
+        <view class="ms-hero">
+          <view class="ms-val-line">
+            <text class="ms-val">{{metric.valueText}}</text>
+            <text class="ms-unit" wx:if="{{metric.unit}}">{{metric.unit}}</text>
+          </view>
+          <view class="ms-sub-row">
+            <text class="ms-secondary" wx:if="{{metric.secondary}}">{{metric.secondary}}</text>
+            <view
+              wx:if="{{metric.trend && metric.trend.text}}"
+              class="ms-delta ms-delta--{{metric.trend.tone}}"
+            >
+              <text>{{metric.trend.arrow}} {{metric.trend.text}}</text>
+            </view>
+          </view>
+        </view>
+
+        <view class="ms-scale-card" wx:if="{{metric.scale && metric.scale.segments && metric.scale.segments.length}}">
+          <view class="ms-scale-head">
+            <text class="ms-scale-title">参考区间</text>
+            <text class="ms-scale-ref" wx:if="{{metric.scale.standardText}}">{{metric.scale.standardText}}</text>
+          </view>
+
+          <!-- 15-Segment Luminous LED Array for Visceral Fat -->
+          <view wx:if="{{metric.visceralLeds && metric.visceralLeds.length}}" class="ms-vis-wrap">
+            <view class="ms-vis-leds">
+              <view
+                wx:for="{{metric.visceralLeds}}"
+                wx:key="lv"
+                class="ms-vis-seg {{item.state ? 'ms-vis-seg--' + item.state : ''}}"
+              ></view>
+              <text wx:if="{{metric.visceralOverflow}}" class="ms-vis-over">{{metric.visceralOverflow}}</text>
+            </view>
+            <view class="ms-zones">
+              <view
+                wx:for="{{metric.scale.segments}}"
+                wx:key="label"
+                class="ms-zone {{item.active ? 'ms-zone--active ms-zone--' + item.level : ''}}"
+                style="flex: {{item.flex}};"
+              >{{item.label}}</view>
+            </view>
+          </view>
+
+          <!-- Standard Multi-Zone Spectrum Bar -->
+          <view wx:else class="ms-bar-wrap">
+            <view class="ms-pointer" style="left: {{metric.scale.markerPct}}%;">
+              <view class="ms-pointer-bubble ms-pointer-bubble--{{metric.status.level}}">{{metric.scale.pointerText || metric.valueText}}</view>
+              <view class="ms-pointer-arrow ms-pointer-arrow--{{metric.status.level}}"></view>
+            </view>
+
+            <view class="ms-bar">
+              <view
+                wx:for="{{metric.scale.segments}}"
+                wx:key="label"
+                class="ms-seg ms-seg--{{item.level}} {{item.active ? 'ms-seg--active' : ''}}"
+                style="flex: {{item.flex}};"
+              ></view>
+            </view>
+
+            <view class="ms-ticks" wx:if="{{metric.scale.ticks && metric.scale.ticks.length}}">
+              <text
+                wx:for="{{metric.scale.ticks}}"
+                wx:key="label"
+                class="ms-tick"
+                style="left: {{item.pct}}%;"
+              >{{item.label}}</text>
+            </view>
+
+            <view class="ms-zones">
+              <view
+                wx:for="{{metric.scale.segments}}"
+                wx:key="label"
+                class="ms-zone {{item.active ? 'ms-zone--active ms-zone--' + item.level : ''}}"
+                style="flex: {{item.flex}};"
+              >{{item.label}}</view>
+            </view>
+          </view>
+        </view>
+
+        <view class="ms-info-card">
+          <view class="ms-info-title">指标解读</view>
+          <view class="ms-info-text">{{metric.hint}}</view>
+        </view>
+      </view>
+    </scroll-view>
+  </view>
+</view>

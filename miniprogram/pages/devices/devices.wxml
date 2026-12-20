@@ -1,0 +1,151 @@
+<page-meta root-background-color="{{theme === 'dark' ? '#050811' : '#EDF2F9'}}"></page-meta>
+
+<view class="page-shell theme-{{theme}}">
+  <view class="ambient-stage" aria-hidden="true">
+    <view class="aurora-orb aurora-orb--cyan"></view>
+    <view class="aurora-orb aurora-orb--emerald"></view>
+    <view class="aurora-grid"></view>
+  </view>
+
+  <app-header title="我的设备" mode="back" theme="{{theme}}"></app-header>
+
+  <view class="page">
+    <view wx:if="{{isDemo}}" class="demo-banner">
+      <view>
+        <view class="demo-banner__title">脂商秤 · 演示模式</view>
+        <view class="demo-banner__desc">当前展示虚拟脂商秤设备，支持体验重命名、解绑与一键重新激活流程。</view>
+      </view>
+    </view>
+  <view wx:if="{{loading}}" class="card">
+    <view class="skeleton sk-dev"></view>
+    <view class="skeleton sk-dev"></view>
+  </view>
+
+  <view wx:elif="{{error}}" class="empty-card">
+    <view class="empty-badge empty-badge--err">
+      <image class="empty-badge-icon" src="/assets/icons/alert.png" mode="aspectFit" />
+    </view>
+    <view class="empty-title">设备列表加载失败</view>
+    <view class="empty-text">{{error}}</view>
+    <button class="btn" hover-class="btn--pressed" bindtap="load">重新加载</button>
+  </view>
+
+  <view wx:elif="{{!activeDevices.length && !inactiveDevices.length}}" class="empty-card">
+    <view class="empty-badge">
+      <image class="empty-badge-icon" src="/assets/icons/scale.png" mode="aspectFit" />
+    </view>
+    <view class="empty-title">还没有绑定体脂秤</view>
+    <view class="empty-text">通过 2.4G Wi-Fi 配网向导将斐讯 S7 / S7P 体脂秤接入局域网网关，绑定后即可自动同步数据。</view>
+    <button class="btn" hover-class="btn--pressed" bindtap="addDevice">
+      <image class="btn-icon" src="/assets/icons/plus-white.png" mode="aspectFit" />
+      <text>添加第一台体脂秤</text>
+    </button>
+  </view>
+
+  <block wx:else>
+    <!-- Active Devices -->
+    <view class="section-head">
+      <text class="section-title">已绑定设备</text>
+      <text class="section-note">共 {{activeDevices.length}} 台</text>
+    </view>
+
+    <view wx:if="{{!activeDevices.length}}" class="card empty-active-card">
+      <text class="empty-active-text">当前没有启用中的体脂秤，可在下方重新激活曾绑定的设备或添加新设备。</text>
+    </view>
+
+    <view class="card device-card" wx:for="{{activeDevices}}" wx:key="mac">
+      <view class="device-top">
+        <view class="device-icon-box">
+          <image class="device-icon-img icon-adaptive" src="/assets/icons/scale.png" mode="aspectFit" />
+        </view>
+        <view class="device-info">
+          <view class="device-name-row">
+            <text class="device-name">{{item.name}}</text>
+            <text class="badge badge--normal">已绑定</text>
+          </view>
+          <view class="device-mac num">{{item.mac}}</view>
+        </view>
+      </view>
+
+      <view class="device-foot">
+        <view class="device-meta">
+          <text>绑定时间：{{item.created_at}}</text>
+          <text wx:if="{{item.last_seen}}" class="device-seen">最近同步：{{item.last_seen}}</text>
+        </view>
+        <view class="device-ops">
+          <view
+            class="device-rename"
+            data-mac="{{item.mac}}"
+            data-name="{{item.name}}"
+            bindtap="rename"
+            hover-class="tap-opacity"
+            role="button"
+          >
+            <image class="device-op-icon icon-adaptive" src="/assets/icons/edit.png" mode="aspectFit" />
+            <text>重命名</text>
+          </view>
+          <view
+            class="device-unbind"
+            data-mac="{{item.mac}}"
+            data-name="{{item.name}}"
+            bindtap="unbind"
+            hover-class="tap-opacity"
+            role="button"
+          >解绑</view>
+        </view>
+      </view>
+    </view>
+
+    <button class="btn add-btn" hover-class="btn--pressed" bindtap="addDevice">
+      <image class="btn-icon" src="/assets/icons/plus-white.png" mode="aspectFit" />
+      <text>添加新体脂秤</text>
+    </button>
+
+    <!-- Previously Bound / Unbound Devices -->
+    <block wx:if="{{inactiveDevices.length}}">
+      <view class="section-head">
+        <text class="section-title">曾绑定的设备</text>
+        <text class="section-note">一键恢复历史记录</text>
+      </view>
+
+      <view class="card device-card device-card--inactive" wx:for="{{inactiveDevices}}" wx:key="mac">
+        <view class="device-top">
+          <view class="device-icon-box device-icon-box--muted">
+            <image class="device-icon-img icon-adaptive" src="/assets/icons/scale.png" mode="aspectFit" />
+          </view>
+          <view class="device-info">
+            <view class="device-name-row">
+              <text class="device-name">{{item.name}}</text>
+              <text class="badge badge--neutral">已解绑</text>
+            </view>
+            <view class="device-mac num">{{item.mac}}</view>
+          </view>
+        </view>
+
+        <view class="device-foot">
+          <view class="device-meta">
+            <text>上次绑定：{{item.created_at}}</text>
+            <text wx:if="{{item.last_seen}}">上次同步：{{item.last_seen}}</text>
+          </view>
+          <view
+            class="device-reactivate"
+            data-mac="{{item.mac}}"
+            data-name="{{item.name}}"
+            bindtap="reactivate"
+            hover-class="tap-opacity"
+            role="button"
+          >重新激活</view>
+        </view>
+      </view>
+    </block>
+
+    <view class="callout dev-tip">
+      <image class="callout__icon" src="/assets/icons/info-teal.png" mode="aspectFit" />
+      <view class="callout__body">
+        <view class="callout__title">安全解绑机制</view>
+        <view class="callout__text">解绑不会删除历史记录，只会将其暂时隐藏并忽略新上报；随时可点击“重新激活”完整恢复。</view>
+      </view>
+    </view>
+  </block>
+  </view>
+</view>

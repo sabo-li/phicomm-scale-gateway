@@ -1,0 +1,11 @@
+{
+  "usingComponents": {
+    "app-header": "/components/app-header/app-header",
+    "metric-sheet": "/components/metric-sheet/metric-sheet",
+    "bio-orb": "/components/bio-orb/bio-orb",
+    "spark-line": "/components/spark-line/spark-line"
+  },
+  "enablePullDownRefresh": true,
+  "backgroundTextStyle": "light",
+  "navigationStyle": "custom"
+}

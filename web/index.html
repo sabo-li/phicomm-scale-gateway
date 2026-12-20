@@ -1,0 +1,563 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#050811" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#EDF2F9" media="(prefers-color-scheme: light)">
+<title>脂商秤 · 一秤两测 — S7/S7P 本地体脂网关</title>
+<script>
+(function(){
+  try {
+    var saved = localStorage.getItem("s7.theme");
+    var t = (saved === "dark" || saved === "light") ? saved : (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    document.documentElement.setAttribute("data-theme", t);
+  } catch (e) {}
+})();
+</script>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<!-- Ambient Atmospheric Spatial Backdrop -->
+<div class="ambient-stage" aria-hidden="true">
+  <div class="aurora-orb orb-cyan"></div>
+  <div class="aurora-orb orb-emerald"></div>
+  <div class="aurora-grid"></div>
+</div>
+
+<div class="shell" id="appShell">
+  <!-- Desktop / Tablet Leading Frosted Glass Sidebar -->
+  <aside class="sidebar glass" id="sidebar" aria-label="主导航">
+    <div class="sidebar-brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 28 28" fill="none">
+          <circle cx="14" cy="14" r="11.5" stroke="currentColor" stroke-width="1.4" stroke-dasharray="3 2.5" opacity="0.55"/>
+          <path d="M14 5.5A8.5 8.5 0 1 1 6.2 17.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="14" cy="14" r="2.6" fill="currentColor"/>
+        </svg>
+      </div>
+      <div class="brand-info">
+        <div class="brand-name">脂商秤 <span class="brand-cn">FAT · IQ</span></div>
+        <div class="conn-pill" id="sidebarConn">
+          <span class="dot" id="sidebarConnDot"></span>
+          <span id="sidebarConnText">连接中…</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="sidebar-group-label">功能导航</div>
+    <nav class="sidebar-nav" aria-label="视图切换">
+      <button class="nav-item" data-page="home" type="button" aria-current="page">
+        <span class="nav-ic" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v4.5l3 2.2"/></svg>
+        </span>
+        <span class="nav-label">测量总览</span>
+      </button>
+      <button class="nav-item" data-page="trends" type="button">
+        <span class="nav-ic" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 17.5 9.2 11.8 13.4 15.2 20.5 7.5"/><path d="M15.5 7.5h5v5"/></svg>
+        </span>
+        <span class="nav-label">趋势分析</span>
+      </button>
+      <button class="nav-item" data-page="history" type="button">
+        <span class="nav-ic" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4.5" width="16" height="15" rx="3"/><path d="M8 9.5h8M8 13.5h5.5"/></svg>
+        </span>
+        <span class="nav-label">历史记录</span>
+      </button>
+      <button class="nav-item" data-page="settings" type="button">
+        <span class="nav-ic" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.2" r="3.6"/><path d="M5.2 19.6a7 7 0 0 1 13.6 0"/></svg>
+        </span>
+        <span class="nav-label">设备与档案</span>
+      </button>
+    </nav>
+
+    <div class="sidebar-group-label">体重单位</div>
+    <div class="segmented segmented--sidebar" id="sidebarUnitSeg" role="group" aria-label="体重显示单位" data-pos="0">
+      <span class="segmented-thumb" aria-hidden="true"></span>
+      <button type="button" data-unit="kg" aria-pressed="true">公斤</button>
+      <button type="button" data-unit="jin" aria-pressed="false">斤</button>
+    </div>
+
+    <div class="sidebar-meta" id="sidebarProfileCard">
+      <div class="sidebar-hw-pill"><span class="hw-dot" id="sidebarHwDot" aria-hidden="true"></span><span id="sidebarHwText">斐讯 S7 / S7P</span></div>
+      <div class="sidebar-meta-title" id="sidebarProfileName">我</div>
+      <div class="sidebar-meta-sub" id="sidebarProfileSub">本地局域网体脂网关</div>
+    </div>
+  </aside>
+
+  <!-- Main Workspace Column -->
+  <div class="workspace-col">
+    <!-- Sticky Frosted Glass Top Toolbar -->
+    <header class="toolbar glass">
+      <div class="toolbar-left">
+        <button class="icon-btn sidebar-toggle" id="sidebarToggleBtn" type="button" aria-label="切换侧边栏" aria-expanded="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><line x1="9" y1="4" x2="9" y2="20"/></svg>
+        </button>
+        <div class="toolbar-brand-mobile">
+          <span class="toolbar-title" id="toolbarTitle">测量总览</span>
+          <span class="conn-chip-mobile" id="conn">
+            <span class="dot" id="connDot"></span>
+            <span id="connText">连接中…</span>
+          </span>
+        </div>
+      </div>
+
+      <div class="toolbar-right">
+        <button class="btn btn--glow btn--sm" id="simWeighBtn" type="button" hidden>模拟实时上秤</button>
+        <div class="segmented segmented--compact" id="topUnitSeg" role="group" aria-label="体重单位" data-pos="0">
+          <span class="segmented-thumb" aria-hidden="true"></span>
+          <button type="button" data-unit="kg" aria-pressed="true">公斤</button>
+          <button type="button" data-unit="jin" aria-pressed="false">斤</button>
+        </div>
+        <button class="icon-btn theme-toggle" id="themeToggleBtn" type="button" aria-label="切换深色与浅色主题" title="切换外观主题">
+          <svg class="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></svg>
+          <svg class="ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z"/></svg>
+        </button>
+        <button class="icon-btn" id="refreshBtn" type="button" aria-label="刷新数据">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 12a8.5 8.5 0 1 1-2.5-6"/><path d="M20.5 3.5v6h-6"/></svg>
+        </button>
+        <button class="icon-btn inspector-toggle" id="inspectorToggleBtn" type="button" aria-label="切换右侧详情面板" aria-expanded="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><line x1="15" y1="4" x2="15" y2="20"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="workspace-body">
+      <main class="main" id="mainContent">
+        <!-- PAGE 1: Home Biometric Telemetry Overview -->
+        <section class="page active" id="page-home" aria-label="测量总览">
+          <div id="demoBanner" class="callout callout--demo" hidden role="status">
+            <div class="callout-body">
+              <div class="callout-title">演示模式（开发预览）</div>
+              <div class="callout-text">已加载 24 条模拟记录，支持模拟上秤；连接真实网关或点击退出即可恢复正常数据。</div>
+            </div>
+            <div class="callout-actions">
+              <button class="btn btn--glow btn--sm banner-sim-btn" id="bannerSimBtn" type="button">模拟上秤</button>
+              <button class="btn btn--tinted btn--sm" id="exitDemoBtn" type="button">退出演示</button>
+            </div>
+          </div>
+
+          <div id="homeAuthBanner" class="callout callout--alert" hidden role="alert">
+            <div class="callout-body">
+              <div class="callout-title">网关需要访问口令</div>
+              <div class="callout-text">请前往「设备与档案」填入与网关 <code>--api-token</code> 一致的口令。</div>
+            </div>
+            <button class="btn btn--prominent btn--sm" id="goAuthSettings" type="button">去配置</button>
+          </div>
+
+          <div id="homeEmpty" class="card empty-card" hidden>
+            <div class="empty-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v4.5l3 2.2"/></svg>
+            </div>
+            <h2 id="homeEmptyTitle">等待首次上秤记录</h2>
+            <p id="homeEmptyDesc">赤脚踩在体脂秤电极片上并双手轻握手柄，测量完成后数据将在数秒内自动同步。</p>
+            <div class="empty-actions">
+              <button class="btn btn--prominent" id="emptyRefreshBtn" type="button">立即刷新</button>
+              <button class="btn btn--tinted" id="emptySettingsBtn" type="button">网关与设备设置</button>
+            </div>
+          </div>
+
+          <div id="homeContent" hidden>
+            <!-- Record Navigation Stepper -->
+            <div class="record-bar" id="recordBar">
+              <button class="rec-nav-btn" id="prevRecBtn" type="button" aria-label="查看更早一次记录">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+              </button>
+              <button class="rec-center" id="jumpLatestBtn" type="button">
+                <span class="rec-date-row">
+                  <span class="rec-date" id="recDate">--</span>
+                  <span class="rec-clock" id="recClock">--</span>
+                </span>
+                <span class="rec-sub" id="recTag">最新测量</span>
+              </button>
+              <button class="rec-nav-btn" id="nextRecBtn" type="button" aria-label="查看较新一次记录">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+              </button>
+            </div>
+
+            <!-- Flagship Asymmetric Spatial Glass Hero + 60fps Holographic Orbital Core -->
+            <div class="card hero-card specular-card" id="heroCard">
+              <div class="hero-main">
+                <div class="hero-left">
+                  <div class="hero-telemetry-row">
+                    <span class="telemetry-chip" id="heroImpedanceChip">
+                      <span class="telemetry-pulse" aria-hidden="true"></span>
+                      <span id="heroImpedanceText">完整体成分</span>
+                    </span>
+                    <span class="badge b-good" id="bodyTypeChip" hidden></span>
+                  </div>
+
+                  <button class="hero-tap" id="heroWeightTap" type="button">
+                    <span class="hero-label">体重 <span class="info-chip" aria-hidden="true">查看参考</span></span>
+                    <span class="hero-weight-row">
+                      <span class="hero-weight" id="heroWeight">--</span>
+                      <span class="hero-unit" id="heroUnit">公斤</span>
+                    </span>
+                  </button>
+
+                  <div id="heroDeltaWrap" class="hero-delta-wrap"></div>
+
+                  <!-- Ideal Weight Corridor -->
+                  <button class="ideal-gauge" id="idealGaugeBtn" type="button" hidden>
+                    <div class="ideal-gauge-head">
+                      <span class="ideal-gauge-title" id="idealGaugeTitle">理想体重 --</span>
+                      <span class="ideal-gauge-gap" id="idealGaugeGap"></span>
+                    </div>
+                    <div class="ideal-track" aria-hidden="true">
+                      <div class="ideal-safe-zone"></div>
+                      <div class="ideal-center-mark"></div>
+                      <div class="ideal-pin" id="idealGaugePin" style="left:50%"></div>
+                    </div>
+                    <div class="ideal-scale-labels" aria-hidden="true">
+                      <span>偏轻</span>
+                      <span>标准区间 (−10% ~ +10%)</span>
+                      <span>偏重</span>
+                    </div>
+                  </button>
+                </div>
+
+                <!-- Right Column: 60fps Orbital Score Core -->
+                <div class="hero-right">
+                  <button class="orb-stage" id="heroScoreTap" type="button" aria-label="查看身体综合评分详情">
+                    <canvas id="bioOrbCanvas" class="bio-orb-canvas" width="420" height="420" aria-hidden="true"></canvas>
+                    <div class="orb-readout">
+                      <span class="orb-kicker">身体评分</span>
+                      <span class="orb-score" id="scoreNum">--</span>
+                      <span class="orb-sub" id="orbSubText">点击查看详情</span>
+                    </div>
+                  </button>
+
+                  <div class="hero-spark-wrap" id="heroSparkWrap" hidden>
+                    <div class="hero-spark-head">
+                      <span>近期体重变化</span>
+                      <button class="link-inline" id="sparkGoTrendsBtn" type="button">查看趋势 ›</button>
+                    </div>
+                    <svg class="hero-spark-svg" id="heroSparkSvg" viewBox="0 0 200 48" preserveAspectRatio="none" aria-hidden="true"></svg>
+                  </div>
+                </div>
+              </div>
+
+              <div class="hero-foot">
+                <span class="cmp-label">对比基线</span>
+                <div class="segmented segmented--triple" id="compareSeg" role="group" aria-label="对比基线" data-pos="0">
+                  <span class="segmented-thumb" aria-hidden="true"></span>
+                  <button type="button" data-mode="prev" aria-pressed="true">上次</button>
+                  <button type="button" data-mode="7d" aria-pressed="false">7天</button>
+                  <button type="button" data-mode="30d" aria-pressed="false">30天</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Contextual Outlier / 0-Ohm Banners -->
+            <div id="outlierBanner" class="callout callout--alert" hidden role="alert"></div>
+            <div id="impedanceBanner" class="callout callout--warn" hidden role="status"></div>
+
+            <!-- Core 4-Metric Bento Grid -->
+            <div class="section-head">
+              <h2>核心指标</h2>
+              <span class="section-note">点按查看参考区间与说明</span>
+            </div>
+            <div class="core-grid" id="coreGrid"></div>
+
+            <!-- Proportional Stacked Tissue Composition Bar -->
+            <div class="card composition-card specular-card" id="compositionCard" hidden>
+              <div class="comp-head">
+                <div>
+                  <div class="comp-title">身体组织构成</div>
+                  <div class="comp-sub" id="compSubText">按本次测量推算的各项质量占比</div>
+                </div>
+                <div class="comp-legend" id="compLegend"></div>
+              </div>
+              <div class="comp-bar" id="compBar" aria-label="身体成分占比条"></div>
+            </div>
+
+            <!-- Full Body Composition Groups -->
+            <div class="section-head">
+              <h2>全部身体指标</h2>
+              <button class="link-btn" id="goTrendsBtn" type="button">查看趋势 ›</button>
+            </div>
+            <div class="groups-grid" id="groupsWrap"></div>
+          </div>
+        </section>
+
+        <!-- PAGE 2: Trend Analytics -->
+        <section class="page" id="page-trends" aria-label="趋势分析">
+          <div class="metric-tabs" id="trendMetricTabs" role="tablist" aria-label="趋势指标切换">
+            <button type="button" class="metric-pill active" role="tab" aria-selected="true" data-key="weight_kg"><i class="series-dot" data-series="weight_kg"></i>体重</button>
+            <button type="button" class="metric-pill" role="tab" aria-selected="false" data-key="bmi"><i class="series-dot" data-series="bmi"></i>BMI</button>
+            <button type="button" class="metric-pill" role="tab" aria-selected="false" data-key="body_fat_percent"><i class="series-dot" data-series="body_fat_percent"></i>体脂率</button>
+            <button type="button" class="metric-pill" role="tab" aria-selected="false" data-key="muscle_kg"><i class="series-dot" data-series="muscle_kg"></i>肌肉量</button>
+            <button type="button" class="metric-pill" role="tab" aria-selected="false" data-key="visceral_level"><i class="series-dot" data-series="visceral_level"></i>内脏脂肪</button>
+          </div>
+
+          <div class="card chart-card specular-card">
+            <div class="chart-toolbar">
+              <div class="range-caption-wrap">
+                <div class="range-caption" id="chartRangeTop">共 0 条</div>
+              </div>
+              <div class="zoom-btns">
+                <button type="button" class="latest-btn" id="jumpTrendLatestBtn" hidden>回最新</button>
+                <button type="button" class="zoom-btn" id="zoomOutBtn" aria-label="缩小时间轴">−</button>
+                <button type="button" class="zoom-btn" id="zoomInBtn" aria-label="放大时间轴">+</button>
+              </div>
+            </div>
+
+            <div id="chartHud" class="inspect-hud glass" hidden aria-live="polite"></div>
+            <div id="chartStats" class="stat-strip"></div>
+
+            <div class="canvas-wrap" id="canvasWrap">
+              <canvas id="trendCanvas" role="img" aria-label="体成分变化趋势图"></canvas>
+            </div>
+            <div class="chart-foot">
+              <span>拖动平移自动按需加载更早记录 · 滚轮/按钮缩放 · 悬停或点按查看节点</span>
+              <span id="chartRangeText"></span>
+            </div>
+          </div>
+
+          <div class="section-head">
+            <h2>近期记录</h2>
+            <button class="link-btn" id="goHistoryBtn" type="button">全部历史 ›</button>
+          </div>
+          <div class="card card--flush" id="trendRecentList"></div>
+        </section>
+
+        <!-- PAGE 3: Monthly Grouped Measurement History -->
+        <section class="page" id="page-history" aria-label="历史记录">
+          <div class="history-toolbar">
+            <div class="segmented segmented--triple" id="historyFilterSeg" role="group" aria-label="记录筛选" data-pos="0">
+              <span class="segmented-thumb" aria-hidden="true"></span>
+              <button type="button" data-hfilter="all" aria-pressed="true">全部记录</button>
+              <button type="button" data-hfilter="bia" aria-pressed="false">含体脂</button>
+              <button type="button" data-hfilter="weight" aria-pressed="false">仅测体重</button>
+            </div>
+            <span class="section-note" id="historyCountNote">共 0 条</span>
+          </div>
+
+          <div id="historyList"></div>
+          <div class="card empty-card" id="historyEmpty" hidden>
+            <div class="empty-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4.5" width="16" height="15" rx="3"/><path d="M8 9.5h8M8 13.5h5.5"/></svg>
+            </div>
+            <h2>暂无匹配的历史记录</h2>
+            <p>赤脚上秤完成测量后，所有历史数据将按月份自动归档展示。</p>
+          </div>
+        </section>
+
+        <!-- PAGE 4: Devices, 7-Segment LED Pairing, Profile & Gateway -->
+        <section class="page" id="page-settings" aria-label="设备与档案">
+          <div class="settings-grid">
+            <!-- Left Column: Profile + Gateway -->
+            <div class="settings-col">
+              <div class="card specular-card">
+                <div class="card-title-row">
+                  <h2>个人档案与理想体重</h2>
+                  <span class="badge b-good" id="profileAgeBadge" hidden></span>
+                </div>
+                <p class="muted">体脂率、肌肉量、理想体重与基础代谢按身高、出生日期和性别实时推算。</p>
+
+                <div class="field-group">
+                  <label class="field-label" for="nameInput">成员称呼</label>
+                  <input class="field" id="nameInput" type="text" maxlength="20" placeholder="例如：我">
+                </div>
+
+                <div class="field-group">
+                  <span class="field-label">性别</span>
+                  <div class="segmented segmented--full" id="sexSeg" role="group" aria-label="性别选择" data-pos="0">
+                    <span class="segmented-thumb" aria-hidden="true"></span>
+                    <button type="button" data-sex="male" aria-pressed="true">男 · 标准体脂 10–20%</button>
+                    <button type="button" data-sex="female" aria-pressed="false">女 · 标准体脂 20–30%</button>
+                  </div>
+                </div>
+
+                <div class="grid-2">
+                  <div class="field-group">
+                    <label class="field-label" for="heightInput">身高（cm）</label>
+                    <input class="field" id="heightInput" type="number" step="0.5" min="50" max="250" inputmode="decimal" placeholder="175">
+                  </div>
+                  <div class="field-group">
+                    <label class="field-label" for="birthInput">出生日期</label>
+                    <input class="field" id="birthInput" type="date" min="1900-01-01">
+                  </div>
+                </div>
+
+                <!-- Auto-computed Ideal Weight (ideal_weight_kg) -->
+                <div class="ideal-preview-card" id="profileIdealPreview">
+                  <div>
+                    <div class="ideal-preview-title">理想体重（自动推算）</div>
+                    <div class="ideal-preview-sub" id="profileIdealFormula">按身高与性别标准公式实时推算</div>
+                  </div>
+                  <div class="ideal-preview-val" id="profileIdealVal">--</div>
+                </div>
+
+                <div class="actions">
+                  <button class="btn btn--prominent" id="saveProfileBtn" type="button">保存档案</button>
+                  <button class="btn btn--tinted" id="recomputeBtn" type="button">保存并重算历史</button>
+                </div>
+              </div>
+
+              <div class="card specular-card">
+                <div class="card-title-row">
+                  <h2>网关连接与外观</h2>
+                  <span class="badge b-neutral" id="gatewayModeBadge">局域网直连</span>
+                </div>
+                <p class="muted">网关直接托管于 <code>/app/</code> 时默认同源直连；也可填写局域网 IP 或 HTTPS 域名。</p>
+                <div class="field-group">
+                  <span class="field-label">外观主题</span>
+                  <div class="segmented segmented--triple segmented--full" id="themeModeSeg" role="group" aria-label="外观主题" data-pos="0">
+                    <span class="segmented-thumb" aria-hidden="true"></span>
+                    <button type="button" data-tmode="auto" aria-pressed="true">跟随系统</button>
+                    <button type="button" data-tmode="light" aria-pressed="false">浅色</button>
+                    <button type="button" data-tmode="dark" aria-pressed="false">深色</button>
+                  </div>
+                </div>
+                <div class="field-group">
+                  <label class="field-label" for="gatewayInput">网关地址</label>
+                  <input class="field" id="gatewayInput" type="url" placeholder="http://192.168.1.10:8088 或 https://scale.example.com" autocomplete="off" spellcheck="false">
+                </div>
+                <div class="field-group">
+                  <label class="field-label" for="tokenInput">访问口令（选填，对应 --api-token）</label>
+                  <input class="field" id="tokenInput" type="password" placeholder="未启用口令可留空" autocomplete="off">
+                </div>
+                <div class="actions">
+                  <button class="btn btn--tinted" id="testBtn" type="button">测试连接</button>
+                  <button class="btn btn--prominent" id="saveGatewayBtn" type="button">保存连接</button>
+                </div>
+                <div class="status-banner" id="gatewayStatus" role="status" aria-live="polite"></div>
+              </div>
+            </div>
+
+            <!-- Right Column: Devices + Interactive 7-Segment LED Pairing Guide + References -->
+            <div class="settings-col">
+              <div class="card specular-card">
+                <div class="card-title-row">
+                  <h2>已绑定体脂秤</h2>
+                  <span class="badge b-good" id="deviceCountLabel">0 台启用</span>
+                </div>
+                <div id="devicesList"></div>
+              </div>
+
+              <!-- Interactive 7-Segment LED Pairing State Simulator -->
+              <div class="card pairing-card specular-card">
+                <div class="card-title-row">
+                  <h2>S7 / S7P 配网状态图示</h2>
+                  <span class="badge b-good">局域网 2.4GHz</span>
+                </div>
+                <p class="muted">轻按秤体 RESET 按键进入配网模式，屏幕将呈现如下七段数码管交替闪烁状态：</p>
+
+                <div class="led-panel" aria-label="体脂秤七段数码管交替配网动画">
+                  <div class="led-screen">
+                    <div class="led-digits">
+                      <div class="seg-digit" aria-hidden="true">
+                        <span class="seg seg-h seg-a seg-phase-a"></span>
+                        <span class="seg seg-v seg-f seg-phase-a"></span>
+                        <span class="seg seg-v seg-b seg-phase-a"></span>
+                        <span class="seg seg-h seg-g seg-on"></span>
+                        <span class="seg seg-v seg-e seg-phase-b"></span>
+                        <span class="seg seg-v seg-c seg-phase-b"></span>
+                        <span class="seg seg-h seg-d seg-phase-b"></span>
+                      </div>
+                      <div class="seg-digit" aria-hidden="true">
+                        <span class="seg seg-h seg-a seg-phase-b"></span>
+                        <span class="seg seg-v seg-f seg-phase-b"></span>
+                        <span class="seg seg-v seg-b seg-phase-b"></span>
+                        <span class="seg seg-h seg-g seg-on"></span>
+                        <span class="seg seg-v seg-e seg-phase-a"></span>
+                        <span class="seg seg-v seg-c seg-phase-a"></span>
+                        <span class="seg seg-h seg-d seg-phase-a"></span>
+                      </div>
+                    </div>
+                    <div class="led-wifi-wrap">
+                      <svg class="led-wifi-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M5 12.6a10 10 0 0 1 14 0"/>
+                        <path d="M8.5 16.1a5 5 0 0 1 7 0"/>
+                        <circle cx="12" cy="19.5" r="1.2" fill="currentColor" stroke="none"/>
+                      </svg>
+                      <span class="led-wifi-txt">Wi-Fi</span>
+                    </div>
+                  </div>
+                  <div class="led-caption">数码管两个“口”字对角交替闪烁 + Wi-Fi 闪烁 = 已进入配网状态</div>
+                </div>
+
+                <ol class="pair-steps">
+                  <li><span>01</span><div>将手机或电脑与本地网关接入同一 <strong>2.4GHz Wi-Fi</strong> 局域网。</div></li>
+                  <li><span>02</span><div>轻按秤体 <strong>RESET</strong> 按键，确认屏幕出现上方七段数码管交替闪烁与 Wi-Fi 闪烁。</div></li>
+                  <li><span>03</span><div>打开微信小程序「设备 → 添加体脂秤」或运行 <code>phicomm-scale-setup</code> 完成配网并指向网关 IP。</div></li>
+                </ol>
+              </div>
+
+              <!-- About & Open-Source Reference Projects (tap title 5 times to toggle dev demo mode) -->
+              <div class="card ref-card specular-card">
+                <div class="card-title-row" id="aboutEasterEgg">
+                  <h2>关于「脂商秤」与致谢</h2>
+                  <span class="badge b-neutral">一秤两测</span>
+                </div>
+                <p class="muted">给「社会大学·金融防骗系」交了全款学费附赠的实体教具——站上去测体脂，站下来测智商。体脂还能慢慢减，智商税当年一次缴清；如今断掉官方云，数据完全留在本地局域网。</p>
+                <div class="ref-list">
+                  <div class="ref-row"><strong>Elliont/feixun_s7_web</strong><span>斐讯 S7 通讯协议逆向与体成分推算公式参考</span></div>
+                  <div class="ref-row"><strong>custard-pi/phicomm-s7d</strong><span>S7 指令号定义与 --ack-style go 登录 ACK 兼容顺序</span></div>
+                  <div class="ref-row"><strong>Espressif Esptouch · feixun_s7_wifi_setup</strong><span>Esptouch v0.3 UDP 广播编码与 UDP 7551–7553 配网握手流程</span></div>
+                  <div class="ref-row"><strong>WS/T 428-2013 &amp; Home Assistant / HACS</strong><span>中国成人 BMI 判定阈值与智能家居本地轮询自定义卡片规范</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="footer">脂商秤 · 一秤两测，站上测体脂，站下测智商 · 体脂还能慢慢减，智商税当年一次缴清 · 数据完全本地留存，指标仅供参考</div>
+        </section>
+      </main>
+
+      <!-- Desktop Contextual Frosted Glass Inspector Pane (>= 1200px) -->
+      <aside class="inspector glass" id="inspectorPane" aria-label="指标参考与详情面板">
+        <div class="inspector-inner" id="inspectorBody">
+          <div class="inspector-placeholder">
+            <div class="inspector-ph-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="10" x2="12" y2="16"/><circle cx="12" cy="7.2" r="0.8" fill="currentColor" stroke="none"/></svg>
+            </div>
+            <div class="inspector-ph-title">指标参考与详情</div>
+            <div class="inspector-ph-desc">点击任意身体指标或历史记录，在此对照标准参考区间与详细说明。</div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Mobile Floating Frosted Glass Capsule Navigation Dock -->
+  <nav class="tabbar glass" aria-label="底部导航">
+    <button class="tab" data-page="home" type="button" aria-current="page">
+      <span class="nav-ic" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v4.5l3 2.2"/></svg>
+      </span>
+      <span>测量</span>
+    </button>
+    <button class="tab" data-page="trends" type="button">
+      <span class="nav-ic" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 17.5 9.2 11.8 13.4 15.2 20.5 7.5"/><path d="M15.5 7.5h5v5"/></svg>
+      </span>
+      <span>趋势</span>
+    </button>
+    <button class="tab" data-page="history" type="button">
+      <span class="nav-ic" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4.5" width="16" height="15" rx="3"/><path d="M8 9.5h8M8 13.5h5.5"/></svg>
+      </span>
+      <span>历史</span>
+    </button>
+    <button class="tab" data-page="settings" type="button">
+      <span class="nav-ic" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.2" r="3.6"/><path d="M5.2 19.6a7 7 0 0 1 13.6 0"/></svg>
+      </span>
+      <span>设备</span>
+    </button>
+  </nav>
+</div>
+
+<!-- Mobile / Tablet Spring Bottom Detail Sheet -->
+<div class="overlay" id="overlay" hidden role="dialog" aria-modal="true" aria-label="指标参考详情">
+  <div class="sheet glass" id="sheet"></div>
+</div>
+<div class="toast glass" id="toast" role="status" aria-live="polite"></div>
+
+<script src="app.js"></script>
+</body>
+</html>

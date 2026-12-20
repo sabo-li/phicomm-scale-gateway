@@ -1,0 +1,135 @@
+<page-meta root-background-color="{{theme === 'dark' ? '#050811' : '#EDF2F9'}}"></page-meta>
+
+<view class="page-shell theme-{{theme}}">
+  <view class="ambient-stage" aria-hidden="true">
+    <view class="aurora-orb aurora-orb--cyan"></view>
+    <view class="aurora-orb aurora-orb--emerald"></view>
+    <view class="aurora-grid"></view>
+  </view>
+
+  <app-header title="我的档案" mode="back" theme="{{theme}}"></app-header>
+
+  <view class="page">
+    <view wx:if="{{isDemo}}" class="demo-banner">
+      <view>
+        <view class="demo-banner__title">脂商秤 · 演示模式</view>
+        <view class="demo-banner__desc">修改档案并保存后，将实时按最新身高、性别与年龄重算 24 条演示记录。</view>
+      </view>
+    </view>
+  <view wx:if="{{loading}}" class="card">
+    <view class="skeleton sk-field"></view>
+    <view class="skeleton sk-field"></view>
+    <view class="skeleton sk-field"></view>
+  </view>
+
+  <block wx:else>
+    <view class="callout">
+      <image class="callout__icon" src="/assets/icons/info-teal.png" mode="aspectFit" />
+      <view class="callout__body">
+        <view class="callout__title">体成分算法依据</view>
+        <view class="callout__text">身高、出生日期与性别用于计算 BMI、体脂率、肌肉量及基础代谢。如修正了档案，也可在下方一键重算历史记录。</view>
+      </view>
+    </view>
+
+    <view class="card">
+      <view class="field">
+        <view class="field-label">称呼</view>
+        <input
+          class="input"
+          value="{{name}}"
+          cursor-spacing="80"
+          bindinput="onName"
+          placeholder="例如：我、家人昵称"
+          maxlength="20"
+        />
+      </view>
+
+      <view class="field">
+        <view class="field-label">
+          <text>性别<text class="field-required">*</text></text>
+        </view>
+        <view class="sex-grid">
+          <view
+            class="sex-card {{sex === 'male' ? 'sex-card--on' : ''}}"
+            data-sex="male"
+            bindtap="setSex"
+            role="button"
+          >
+            <text class="sex-card__title">男</text>
+            <text class="sex-card__desc">标准体脂 10–20%</text>
+          </view>
+          <view
+            class="sex-card {{sex === 'female' ? 'sex-card--on' : ''}}"
+            data-sex="female"
+            bindtap="setSex"
+            role="button"
+          >
+            <text class="sex-card__title">女</text>
+            <text class="sex-card__desc">标准体脂 20–30%</text>
+          </view>
+        </view>
+      </view>
+
+      <view class="field">
+        <view class="field-label">
+          <text>身高<text class="field-required">*</text></text>
+          <text class="field-range">50–250 cm</text>
+        </view>
+        <view class="unit-input-wrap {{heightError ? 'input-error' : ''}}">
+          <input
+            class="unit-input"
+            type="digit"
+            value="{{height}}"
+            cursor-spacing="80"
+            bindinput="onHeight"
+            placeholder="例如 172"
+            maxlength="5"
+          />
+          <text class="unit-suffix">cm</text>
+        </view>
+        <view wx:if="{{heightError}}" class="form-error">{{heightError}}</view>
+      </view>
+
+      <view class="field">
+        <view class="field-label">
+          <text>出生日期<text class="field-required">*</text></text>
+          <text wx:if="{{agePreview}}" class="age-pill">{{agePreview}}</text>
+        </view>
+        <picker mode="date" value="{{birthDate}}" start="1900-01-01" end="{{today}}" bindchange="onBirth">
+          <view class="picker-box">
+            <text class="{{birthDate ? '' : 'picker-placeholder'}}">{{birthDate || '点击选择出生日期'}}</text>
+            <view class="picker-chev"></view>
+          </view>
+        </picker>
+      </view>
+
+      <view class="ideal-preview">
+        <view class="ideal-preview__left">
+          <view class="ideal-preview__title">自动推算理想体重</view>
+          <view class="ideal-preview__desc">{{idealFormulaText}}</view>
+        </view>
+        <view class="ideal-preview__val num">{{idealPreviewVal}}</view>
+      </view>
+
+      <view wx:if="{{error}}" class="form-error">{{error}}</view>
+    </view>
+
+    <button class="btn save-btn" hover-class="btn--pressed" bindtap="save" disabled="{{saving || recomputing}}">
+      {{saving ? '正在保存…' : '保存个人档案'}}
+    </button>
+
+    <view class="card recompute-card">
+      <view class="recompute-head">
+        <text class="recompute-title">重算历史体成分</text>
+        <text class="recompute-desc">此前误填身高或出生日期？可用当前档案重新计算历史记录的各项体脂数据，不会改动原始称重数值。</text>
+      </view>
+      <button
+        class="btn btn--secondary recompute-btn"
+        hover-class="btn--pressed"
+        bindtap="confirmRecompute"
+        disabled="{{recomputing || saving}}"
+      >{{recomputing ? '正在重算…' : '保存并重算历史记录'}}</button>
+    </view>
+  </block>
+  </view>
+</view>

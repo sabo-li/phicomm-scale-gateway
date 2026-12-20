@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Home Assistant 配置与排查指南
+    url: https://github.com/sabo-li/phicomm-scale-gateway/blob/main/homeassistant/README.md
+    about: 查看 HAOS / HA Core 安装步骤、实体 ID 说明与常见问题排查
+  - name: 微信小程序配置说明
+    url: https://github.com/sabo-li/phicomm-scale-gateway/blob/main/miniprogram/README.md
+    about: 查看微信开发者工具导入、局域网调试与正式上线域名要求

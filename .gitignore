@@ -1,0 +1,26 @@
+# Rust
+/target
+/dist
+
+# 运行数据
+/data
+*.jsonl
+*.jsonl.tmp
+
+# 微信密钥与本地私有配置，绝对不要提交
+*.key
+private.*.key
+project.private.config.json
+*.local.*
+
+# 设计过程临时目录
+.stitch/
+
+# 系统 / 编辑器
+.DS_Store
+.idea/
+.vscode/
+*.log
+.env
+__pycache__/
+*.pyc

@@ -1,0 +1,628 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>脂商秤 · 本地网关仪表盘</title>
+<script>
+(function(){
+  try {
+    var saved = localStorage.getItem("s7.theme");
+    var t = (saved === "dark" || saved === "light") ? saved : (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    document.documentElement.setAttribute("data-theme", t);
+  } catch (e) {}
+})();
+</script>
+<style>
+:root, :root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #050811;
+  --surface: rgba(13, 21, 38, 0.74);
+  --well: rgba(8, 13, 25, 0.72);
+  --rim: rgba(148, 163, 184, 0.15);
+  --rim-active: rgba(34, 211, 238, 0.45);
+  --sep: rgba(148, 163, 184, 0.14);
+  --ink-1: #F8FAFC;
+  --ink-2: #A5B4CB;
+  --ink-3: #8394AE;
+  --accent: #22D3EE;
+  --accent-fill: #0891B2;
+  --accent-text: #67E8F9;
+  --accent-soft: rgba(34, 211, 238, 0.14);
+  --accent-glow: rgba(34, 211, 238, 0.28);
+  --ok: #34D399;
+  --ok-text: #6EE7B7;
+  --ok-bg: rgba(16, 185, 129, 0.15);
+  --low: #38BDF8;
+  --low-bg: rgba(56, 189, 248, 0.15);
+  --warn: #FBBF24;
+  --warn-text: #FCD34D;
+  --warn-bg: rgba(245, 158, 11, 0.16);
+  --alert: #FB7185;
+  --alert-text: #FDA4AF;
+  --alert-bg: rgba(244, 63, 94, 0.16);
+  --flat-bg: rgba(148, 163, 184, 0.15);
+  --shadow: 0 18px 46px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.11);
+  --font-disp: "Outfit", "DIN Alternate", "Bahnschrift", "PingFang SC", "Noto Sans SC", -apple-system, sans-serif;
+  --font-sans: "Plus Jakarta Sans", "PingFang SC", "HarmonyOS Sans SC", "Noto Sans SC", "Microsoft YaHei", -apple-system, sans-serif;
+  --font-mono: "Space Grotesk", "Outfit", "PingFang SC", "Noto Sans SC", "HarmonyOS Sans SC", "Microsoft YaHei", -apple-system, sans-serif;
+  --ease: cubic-bezier(0.22, 1.12, 0.36, 1);
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #EDF2F9;
+  --surface: rgba(255, 255, 255, 0.85);
+  --well: rgba(226, 235, 246, 0.72);
+  --rim: rgba(15, 23, 42, 0.09);
+  --rim-active: rgba(2, 132, 199, 0.42);
+  --sep: rgba(15, 23, 42, 0.09);
+  --ink-1: #0B1324;
+  --ink-2: #44536A;
+  --ink-3: #55657D;
+  --accent: #0284C7;
+  --accent-fill: #0369A1;
+  --accent-text: #0369A1;
+  --accent-soft: rgba(2, 132, 199, 0.11);
+  --accent-glow: rgba(2, 132, 199, 0.22);
+  --ok: #059669;
+  --ok-text: #046B4C;
+  --ok-bg: rgba(5, 150, 105, 0.11);
+  --low: #0369A1;
+  --low-bg: rgba(3, 105, 161, 0.11);
+  --warn: #B45309;
+  --warn-text: #92400E;
+  --warn-bg: rgba(217, 119, 6, 0.13);
+  --alert: #BE123C;
+  --alert-text: #9F1239;
+  --alert-bg: rgba(190, 18, 60, 0.11);
+  --flat-bg: rgba(15, 23, 42, 0.07);
+  --shadow: 0 12px 32px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+}
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body {
+  margin: 0; padding: 0; min-height: 100dvh;
+  background: var(--bg); color: var(--ink-1);
+  font-family: var(--font-sans); font-size: 14px; line-height: 1.5;
+  font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+button, input { font: inherit; color: inherit; }
+button { background: none; border: 0; cursor: pointer; }
+.ambient { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+.orb { position: absolute; border-radius: 50%; filter: blur(88px); }
+.orb-a { width: 520px; height: 520px; top: -180px; left: -100px; background: radial-gradient(circle, rgba(6, 182, 212, 0.18), transparent 70%); }
+.orb-b { width: 480px; height: 480px; bottom: -160px; right: -100px; background: radial-gradient(circle, rgba(16, 185, 129, 0.14), transparent 70%); }
+
+header {
+  position: sticky; top: 0; z-index: 20;
+  background: var(--surface);
+  backdrop-filter: blur(22px) saturate(150%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  border-bottom: 1px solid var(--rim);
+}
+.top-in {
+  max-width: 1080px; margin: 0 auto; padding: 12px 20px;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+}
+.brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.mark {
+  width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center;
+  color: var(--accent); background: var(--accent-soft); border: 1px solid var(--rim-active);
+  box-shadow: 0 0 18px var(--accent-glow); flex-shrink: 0;
+}
+.mark svg { width: 22px; height: 22px; }
+.title { font-family: var(--font-disp); font-size: 15px; font-weight: 700; letter-spacing: 0.04em; }
+.title span { color: var(--accent-text); font-family: var(--font-sans); margin-left: 4px; }
+.status-row { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-2); }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ink-3); }
+.dot.on { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+.dot.conn { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+.dot.err { background: var(--alert); }
+
+.top-ops { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.segmented {
+  position: relative; display: inline-grid; grid-template-columns: 1fr 1fr; padding: 3px;
+  border-radius: 999px; background: var(--well); border: 1px solid var(--rim);
+}
+.segmented-thumb {
+  position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px);
+  border-radius: 999px; background: var(--accent-fill); transition: transform 240ms var(--ease);
+}
+.segmented[data-pos="1"] .segmented-thumb { transform: translateX(100%); }
+.segmented button { position: relative; z-index: 1; padding: 5px 12px; font-size: 12px; font-weight: 600; color: var(--ink-2); }
+.segmented button[aria-pressed="true"] { color: #FFFFFF; }
+
+.theme-btn {
+  width: 36px; height: 36px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center;
+  background: var(--well); border: 1px solid var(--rim); color: var(--ink-2);
+}
+.theme-btn svg { width: 17px; height: 17px; }
+:root[data-theme="dark"] .ic-moon { display: none; }
+:root[data-theme="light"] .ic-sun { display: none; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 0 16px;
+  border-radius: 999px; font-size: 13px; font-weight: 600; text-decoration: none; white-space: nowrap;
+}
+.btn-prominent { background: var(--accent-fill); color: #FFFFFF; box-shadow: 0 8px 20px var(--accent-glow); }
+
+main { position: relative; z-index: 1; max-width: 1080px; margin: 0 auto; padding: 20px 20px 44px; }
+.auth-bar {
+  display: none; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 12px 16px; border-radius: 16px; background: var(--alert-bg);
+  border: 1px solid rgba(251, 113, 133, 0.3); margin-bottom: 16px;
+}
+.auth-bar.show { display: flex; }
+.auth-bar input {
+  flex: 1; min-width: 180px; min-height: 36px; padding: 0 12px; border-radius: 10px;
+  background: var(--well); border: 1px solid var(--rim);
+}
+
+.card {
+  background: var(--surface);
+  backdrop-filter: blur(22px) saturate(145%);
+  -webkit-backdrop-filter: blur(22px) saturate(145%);
+  border: 1px solid var(--rim); border-radius: 24px; padding: 24px; margin-bottom: 18px;
+  box-shadow: var(--shadow);
+}
+.hero {
+  display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(200px, 0.8fr); gap: 22px; align-items: center;
+}
+.hero-kicker { font-size: 13px; color: var(--ink-2); margin-bottom: 6px; font-weight: 500; }
+.big-row { display: flex; align-items: baseline; gap: 8px; }
+.big { font-family: var(--font-disp); font-size: clamp(44px, 6vw, 64px); font-weight: 700; line-height: 1; letter-spacing: -0.035em; }
+.big-unit { font-family: var(--font-mono); font-size: 18px; color: var(--ink-2); font-weight: 600; }
+.meta-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 12px 0 16px; font-size: 13px; color: var(--ink-2); }
+
+.badge { display: inline-flex; align-items: center; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.b-ok { background: var(--ok-bg); color: var(--ok-text); }
+.b-good { background: var(--accent-soft); color: var(--accent-text); }
+.b-low { background: var(--low-bg); color: var(--low); }
+.b-high { background: var(--warn-bg); color: var(--warn-text); }
+.b-err { background: var(--alert-bg); color: var(--alert-text); }
+.b-flat { background: var(--flat-bg); color: var(--ink-2); }
+
+.ideal-box { padding: 12px 14px; border-radius: 16px; background: var(--well); border: 1px solid var(--rim); }
+.ideal-top { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; margin-bottom: 8px; }
+.ideal-label { font-weight: 600; color: var(--ink-1); }
+.ideal-gap { font-family: var(--font-mono); font-weight: 600; color: var(--ok-text); }
+.ideal-track { position: relative; height: 8px; border-radius: 999px; background: rgba(148, 163, 184, 0.18); }
+.ideal-zone { position: absolute; top: 0; bottom: 0; left: 30%; width: 40%; border-radius: 999px; background: linear-gradient(90deg, rgba(34,211,238,0.4), rgba(52,211,153,0.52), rgba(34,211,238,0.4)); }
+.ideal-pin { position: absolute; top: 50%; width: 13px; height: 13px; border-radius: 50%; background: var(--ink-1); border: 3px solid var(--accent); box-shadow: 0 0 12px var(--accent); transform: translate(-50%, -50%); transition: left 320ms var(--ease); }
+
+.ring-box { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.orb-wrap { position: relative; width: 184px; height: 184px; display: grid; place-items: center; }
+#dashOrb { position: absolute; inset: 0; width: 184px; height: 184px; }
+.ring-center { position: relative; z-index: 2; text-align: center; }
+.ring-v { display: block; font-family: var(--font-disp); font-size: 40px; font-weight: 700; line-height: 1.05; }
+.ring-c { font-size: 11.5px; color: var(--ink-3); font-weight: 600; }
+
+.notice { display: none; margin-top: 14px; padding: 10px 14px; border-radius: 12px; font-size: 12.5px; background: var(--warn-bg); color: var(--warn-text); }
+.notice.show { display: block; }
+
+.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 20px; }
+.item { padding: 14px 16px; border-radius: 16px; background: var(--well); border: 1px solid var(--rim); }
+.item-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 6px; }
+.k { font-size: 12.5px; color: var(--ink-2); }
+.item b { font-family: var(--font-disp); font-size: 22px; font-weight: 700; }
+.item small { font-family: var(--font-mono); font-size: 12px; font-weight: 500; color: var(--ink-3); margin-left: 4px; }
+
+.card-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 14px; }
+.card-head h2 { margin: 0; font-family: var(--font-disp); font-size: 16px; font-weight: 700; }
+.count-meta { font-family: var(--font-mono); font-size: 12px; color: var(--ink-3); }
+
+.tbl-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { text-align: left; padding: 11px 10px; border-bottom: 1px solid var(--sep); white-space: nowrap; }
+th { font-size: 12px; font-weight: 600; color: var(--ink-3); }
+tbody tr:last-child td { border-bottom: 0; }
+.foot { text-align: center; font-size: 12px; color: var(--ink-3); padding-top: 6px; }
+
+@media (max-width: 720px) {
+  .hero { grid-template-columns: 1fr; }
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+</style>
+</head>
+<body>
+<div class="ambient" aria-hidden="true"><div class="orb orb-a"></div><div class="orb orb-b"></div></div>
+
+<header>
+  <div class="top-in">
+    <div class="brand">
+      <div class="mark" aria-hidden="true">
+        <svg viewBox="0 0 28 28" fill="none">
+          <circle cx="14" cy="14" r="11.5" stroke="currentColor" stroke-width="1.4" stroke-dasharray="3 2.5" opacity="0.55"/>
+          <path d="M14 5.5A8.5 8.5 0 1 1 6.2 17.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="14" cy="14" r="2.6" fill="currentColor"/>
+        </svg>
+      </div>
+      <div>
+        <div class="title">脂商秤 <span>本地网关</span></div>
+        <div class="status-row"><span id="dot" class="dot"></span><span id="status">正在连接本地网关…</span></div>
+      </div>
+    </div>
+    <div class="top-ops">
+      <div class="segmented" id="unitSeg" role="group" aria-label="体重单位" data-pos="0">
+        <span class="segmented-thumb" aria-hidden="true"></span>
+        <button id="uKg" type="button" aria-pressed="true">公斤</button>
+        <button id="uJin" type="button" aria-pressed="false">斤</button>
+      </div>
+      <button class="theme-btn" id="themeBtn" type="button" aria-label="切换深浅主题" title="切换外观主题">
+        <svg class="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></svg>
+        <svg class="ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z"/></svg>
+      </button>
+      <a class="btn btn-prominent" href="/app/">完整网页版 ›</a>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div id="authBar" class="auth-bar" role="alert">
+    <strong>网关已启用访问口令：</strong>
+    <input id="tokenInput" type="password" placeholder="输入 --api-token 口令" aria-label="访问口令">
+    <button id="tokenBtn" class="btn btn-prominent" type="button">验证并加载</button>
+  </div>
+
+  <section class="card" aria-label="最新测量概览">
+    <div class="hero">
+      <div class="hero-left">
+        <div class="hero-kicker" id="profileMeta">最新测量</div>
+        <div class="big-row"><span class="big" id="weight">--</span><span class="big-unit" id="weightUnit">公斤</span></div>
+        <div class="meta-row">
+          <span id="deltaBadge" class="badge b-flat">等待测量</span>
+          <span id="fatMeta">体脂 --%</span>
+          <span aria-hidden="true">·</span>
+          <span id="timeMeta">暂无数据</span>
+        </div>
+        <div class="ideal-box" id="idealBox" hidden>
+          <div class="ideal-top">
+            <span class="ideal-label" id="idealLabel">临床理想体重 --</span>
+            <span class="ideal-gap" id="idealGap"></span>
+          </div>
+          <div class="ideal-track" aria-hidden="true">
+            <div class="ideal-zone"></div>
+            <div class="ideal-pin" id="idealPin" style="left:50%"></div>
+          </div>
+        </div>
+      </div>
+      <div class="ring-box">
+        <div class="orb-wrap" role="img" aria-label="身体评分环">
+          <canvas id="dashOrb" width="368" height="368" aria-hidden="true"></canvas>
+          <div class="ring-center">
+            <span class="ring-v" id="scoreVal">--</span>
+            <span class="ring-c">身体评分</span>
+          </div>
+        </div>
+        <span id="bodyTypeBadge" class="badge b-good" hidden></span>
+      </div>
+    </div>
+    <div id="notice" class="notice" role="status"></div>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <section class="card" aria-label="最近测量记录">
+    <div class="card-head">
+      <h2>最近 20 条记录</h2>
+      <span id="countMeta" class="count-meta"></span>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr><th>时间</th><th>体重</th><th>BMI</th><th>体脂率</th><th>肌肉量</th><th>评分</th></tr>
+        </thead>
+        <tbody id="rows"><tr><td colspan="6" style="color:var(--ink-3)">加载中…</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="foot">脂商秤 · 一秤两测，站上测体脂，站下测智商 · 体脂还能慢慢减，智商税当年一次缴清 · 数据完全本地存储</div>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var unit = localStorage.getItem("s7.unit") === "jin" ? "jin" : "kg";
+  var themePref = localStorage.getItem("s7.theme");
+  var mqDark = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+  function resolveTheme() {
+    if (themePref === "dark" || themePref === "light") return themePref;
+    return mqDark && mqDark.matches ? "dark" : "light";
+  }
+  var theme = resolveTheme();
+  document.documentElement.setAttribute("data-theme", theme);
+  if (mqDark && mqDark.addEventListener) {
+    mqDark.addEventListener("change", function () {
+      if (themePref !== "dark" && themePref !== "light") {
+        theme = resolveTheme();
+        document.documentElement.setAttribute("data-theme", theme);
+        kickOrb();
+      }
+    });
+  }
+  var token = sessionStorage.getItem("s7.dash.token") || localStorage.getItem("s7.token") || "";
+  var lastData = null;
+  var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var orbState = { score: 0, target: 0, hasBio: false, ang: 0, raf: 0, lastTs: 0 };
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) {
+    return String(s === null || s === undefined ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function isNum(v) { return v !== null && v !== undefined && v !== "" && isFinite(Number(v)); }
+  function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+  function fmt(v, d) { return isNum(v) ? Number(v).toFixed(d === undefined ? 1 : d) : "--"; }
+  function wFmt(v) { return isNum(v) ? (Number(v) * (unit === "jin" ? 2 : 1)).toFixed(unit === "jin" ? 1 : 2) : "--"; }
+  function uLabel() { return unit === "jin" ? "斤" : "公斤"; }
+  function idealFallback(prof) {
+    if (!prof || !isNum(prof.height_cm)) return null;
+    var h = Number(prof.height_cm);
+    var v = prof.sex === "female" ? 0.6 * (h - 70) : 0.7 * (h - 80);
+    return v > 1 ? Math.round(v * 10) / 10 : null;
+  }
+
+  function drawOrb(ts) {
+    var c = $("dashOrb");
+    if (!c) return;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var S = 184;
+    if (c.width !== S * dpr) { c.width = S * dpr; c.height = S * dpr; }
+    var ctx = c.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, S, S);
+    var dt = orbState.lastTs ? Math.min((ts - orbState.lastTs) / 1000, 0.05) : 0.016;
+    orbState.lastTs = ts;
+    orbState.score += (orbState.target - orbState.score) * (reducedMotion ? 1 : clamp(dt * 8, 0.05, 1));
+    if (!reducedMotion) orbState.ang += dt * 0.25;
+
+    var cs = getComputedStyle(document.documentElement);
+    var acc = cs.getPropertyValue("--accent").trim() || "#22D3EE";
+    var ok = cs.getPropertyValue("--ok").trim() || "#34D399";
+    var warn = cs.getPropertyValue("--warn").trim() || "#FBBF24";
+    var rim = theme === "light" ? "rgba(15,23,42,0.12)" : "rgba(148,163,184,0.2)";
+    var cx = S / 2, cy = S / 2, rOut = 84, rArc = 68;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(orbState.ang);
+    for (var i = 0; i < 48; i++) {
+      var a = (i / 48) * Math.PI * 2;
+      var maj = i % 4 === 0;
+      ctx.strokeStyle = maj ? (orbState.hasBio ? acc : warn) : rim;
+      ctx.globalAlpha = maj ? 0.55 : 0.4;
+      ctx.lineWidth = maj ? 1.4 : 1;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * (rOut - (maj ? 6 : 3)), Math.sin(a) * (rOut - (maj ? 6 : 3)));
+      ctx.lineTo(Math.cos(a) * rOut, Math.sin(a) * rOut);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    ctx.strokeStyle = rim; ctx.lineWidth = 8;
+    ctx.beginPath(); ctx.arc(cx, cy, rArc, 0, Math.PI * 2); ctx.stroke();
+
+    if (orbState.hasBio && orbState.score > 1) {
+      var g = ctx.createLinearGradient(cx - rArc, cy - rArc, cx + rArc, cy + rArc);
+      g.addColorStop(0, acc); g.addColorStop(1, ok);
+      var ea = -Math.PI / 2 + (clamp(orbState.score, 0, 100) / 100) * Math.PI * 2;
+      ctx.save();
+      ctx.strokeStyle = g; ctx.lineWidth = 8; ctx.lineCap = "round";
+      ctx.shadowColor = acc; ctx.shadowBlur = theme === "light" ? 6 : 14;
+      ctx.beginPath(); ctx.arc(cx, cy, rArc, -Math.PI / 2, ea); ctx.stroke();
+      ctx.fillStyle = "#FFFFFF";
+      ctx.beginPath(); ctx.arc(cx + Math.cos(ea) * rArc, cy + Math.sin(ea) * rArc, 3.4, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    } else {
+      ctx.save();
+      ctx.setLineDash([5, 5]); ctx.strokeStyle = warn; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(cx, cy, rArc, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
+
+    if (!document.hidden && (!reducedMotion || Math.abs(orbState.score - orbState.target) > 0.3)) {
+      orbState.raf = requestAnimationFrame(drawOrb);
+    } else {
+      orbState.raf = 0;
+    }
+  }
+  function kickOrb() { if (!orbState.raf) { orbState.lastTs = 0; orbState.raf = requestAnimationFrame(drawOrb); } }
+
+  $("themeBtn").addEventListener("click", function () {
+    theme = theme === "dark" ? "light" : "dark";
+    themePref = theme;
+    document.documentElement.setAttribute("data-theme", theme);
+    try { localStorage.setItem("s7.theme", theme); } catch (e) {}
+    kickOrb();
+  });
+
+  function bmiBadge(v) {
+    if (!isNum(v)) return "";
+    var n = Number(v);
+    if (n < 18.5) return '<span class="badge b-low">偏瘦</span>';
+    if (n < 24) return '<span class="badge b-ok">标准</span>';
+    if (n < 28) return '<span class="badge b-high">超重</span>';
+    return '<span class="badge b-err">肥胖</span>';
+  }
+  function fatBadge(v, male) {
+    if (!isNum(v)) return "";
+    var n = Number(v), lo = male ? 10 : 20, hi = male ? 20 : 30, ob = male ? 25 : 35;
+    if (n < lo) return '<span class="badge b-low">偏低</span>';
+    if (n < hi) return '<span class="badge b-ok">标准</span>';
+    if (n < ob) return '<span class="badge b-high">偏高</span>';
+    return '<span class="badge b-err">偏胖</span>';
+  }
+
+  function updateUnitUi() {
+    $("unitSeg").setAttribute("data-pos", unit === "jin" ? "1" : "0");
+    $("uKg").setAttribute("aria-pressed", unit === "kg" ? "true" : "false");
+    $("uJin").setAttribute("aria-pressed", unit === "jin" ? "true" : "false");
+    $("weightUnit").textContent = uLabel();
+    if (lastData) render(lastData.latestRes, lastData.recsRes);
+  }
+
+  function fetchJson(path) {
+    var headers = {};
+    if (token) headers["Authorization"] = "Bearer " + token;
+    return fetch(path, { cache: "no-store", headers: headers }).then(function (r) {
+      if (r.status === 401) { var e = new Error("UNAUTHORIZED"); e.code = 401; throw e; }
+      return r.json();
+    });
+  }
+
+  function render(j, jj) {
+    var dev = j.device || {}, prof = j.profile || {}, male = prof.sex !== "female";
+    var metaBits = [dev.online ? "S7P 在线" : "网关已连接（秤待机）"];
+    if (dev.ip) metaBits.push(dev.ip);
+    if (dev.mac) metaBits.push(dev.mac);
+    $("status").textContent = metaBits.join(" · ");
+    $("dot").className = "dot " + (dev.online ? "on" : "conn");
+    $("profileMeta").textContent = (prof.name || "我") + " · 最新测量";
+    $("countMeta").textContent = "共 " + (jj.total || 0) + " 条";
+
+    var l = j.latest, p = j.previous;
+    var factor = unit === "jin" ? 2 : 1, wd = unit === "jin" ? 1 : 2, u = uLabel();
+
+    if (l) {
+      var m = l.metrics || {};
+      var hasBio = m.has_body_fat !== false && isNum(m.body_fat_percent);
+      $("weight").textContent = wFmt(l.weight_kg);
+      $("weightUnit").textContent = u;
+      $("fatMeta").textContent = hasBio ? ("体脂 " + fmt(m.body_fat_percent, 1) + "%") : "仅测体重";
+      $("timeMeta").textContent = l.measured_at || "--";
+
+      if (p && isNum(p.weight_kg)) {
+        var diff = (Number(l.weight_kg) - Number(p.weight_kg)) * factor;
+        if (Math.abs(diff) < (unit === "jin" ? 0.05 : 0.005)) {
+          $("deltaBadge").className = "badge b-flat"; $("deltaBadge").textContent = "与上次持平";
+        } else {
+          $("deltaBadge").className = "badge " + (diff < 0 ? "b-ok" : "b-high");
+          $("deltaBadge").textContent = "较上次" + (diff > 0 ? "重 " : "轻 ") + Math.abs(diff).toFixed(wd) + " " + u;
+        }
+      } else {
+        $("deltaBadge").className = "badge b-flat"; $("deltaBadge").textContent = "首次记录";
+      }
+
+      var idealKg = isNum(m.ideal_weight_kg) ? Number(m.ideal_weight_kg) : idealFallback(prof);
+      if (idealKg && isNum(l.weight_kg)) {
+        var gap = (Number(l.weight_kg) - idealKg) * factor;
+        var pctDev = ((Number(l.weight_kg) - idealKg) / idealKg) * 100;
+        var inIdeal = Math.abs(pctDev) <= 10;
+        $("idealBox").hidden = false;
+        $("idealLabel").textContent = "理想体重 " + (idealKg * factor).toFixed(1) + " " + u;
+        $("idealGap").style.color = inIdeal ? "var(--ok-text)" : "var(--warn-text)";
+        if (Math.abs(Number(l.weight_kg) - idealKg) <= 0.5) {
+          $("idealGap").textContent = "理想区间内 · 精准达标";
+        } else if (inIdeal) {
+          $("idealGap").textContent = "理想区间内 · " + (gap > 0 ? "+" : "−") + Math.abs(gap).toFixed(wd) + " " + u;
+        } else {
+          $("idealGap").textContent = (gap > 0 ? "偏高 +" : "偏轻 −") + Math.abs(gap).toFixed(wd) + " " + u;
+        }
+        $("idealPin").style.left = clamp(50 + (pctDev / 25) * 50, 6, 94).toFixed(1) + "%";
+      } else {
+        $("idealBox").hidden = true;
+      }
+
+      var sc = isNum(m.body_score) ? Math.round(Number(m.body_score)) : null;
+      $("scoreVal").textContent = sc !== null ? sc : "--";
+      orbState.hasBio = hasBio;
+      orbState.target = sc !== null ? sc : 0;
+      kickOrb();
+
+      if (m.body_type) { $("bodyTypeBadge").hidden = false; $("bodyTypeBadge").textContent = m.body_type; }
+      else $("bodyTypeBadge").hidden = true;
+
+      if (m.has_body_fat === false) {
+        $("notice").className = "notice show";
+        $("notice").textContent = "本次仅记录了体重与 BMI。请赤脚踩稳电极片并双手轻握手柄，即可测量完整体脂数据。";
+      } else if (m.contact === "feet_only") {
+        $("notice").className = "notice show";
+        $("notice").textContent = "本次未检测到手柄握持，体脂结果仅由脚部电极估算；双手轻握手柄可提高准确度。";
+      } else {
+        $("notice").className = "notice";
+      }
+
+      var cards = [
+        ["BMI", fmt(m.bmi, 1), "", bmiBadge(m.bmi)],
+        ["体脂率", fmt(m.body_fat_percent, 1), "%", fatBadge(m.body_fat_percent, male)],
+        ["肌肉量", fmt(m.muscle_kg, 2), "公斤", isNum(m.muscle_percent) ? '<span class="badge b-flat">' + fmt(m.muscle_percent, 1) + "%</span>" : ""],
+        ["脂肪量", fmt(m.fat_mass_kg, 2), "公斤", ""],
+        ["水分率", fmt(m.water_percent, 1), "%", ""],
+        ["内脏脂肪", fmt(m.visceral_level, 1), "级", ""],
+        ["基础代谢", fmt(m.bmr_kcal, 0), "kcal", ""],
+        ["骨量", fmt(m.bone_kg, 2), "公斤", ""],
+        ["代谢年龄", fmt(m.metabolic_age, 0), "岁", ""]
+      ];
+      $("grid").innerHTML = cards.map(function (c) {
+        return '<div class="item"><div class="item-top"><span class="k">' + esc(c[0]) + "</span>" + c[3] +
+          "</div><b>" + esc(c[1]) + (c[2] ? "<small>" + esc(c[2]) + "</small>" : "") + "</b></div>";
+      }).join("");
+    }
+
+    var items = (jj && jj.items) || [];
+    $("rows").innerHTML = items.length ? items.map(function (x) {
+      var xm = x.metrics || {};
+      var fatTxt = xm.has_body_fat !== false && isNum(xm.body_fat_percent) ? (fmt(xm.body_fat_percent, 1) + "%") : "仅测体重";
+      return "<tr><td>" + esc(x.measured_at) + "</td><td><b>" + esc(wFmt(x.weight_kg)) + " " + esc(u) + "</b></td>" +
+        "<td>" + esc(fmt(xm.bmi, 1)) + "</td><td>" + esc(fatTxt) + "</td>" +
+        "<td>" + (isNum(xm.muscle_kg) ? (esc(fmt(xm.muscle_kg, 2)) + " 公斤") : "--") + "</td>" +
+        "<td>" + esc(fmt(xm.body_score, 0)) + "</td></tr>";
+    }).join("") : '<tr><td colspan="6" style="color:var(--ink-3)">暂无记录，踩上体脂秤即可自动同步</td></tr>';
+  }
+
+  function loadDemoPreview() {
+    var demoLatest = {
+      device: { online: true, ip: "192.168.1.42", mac: "5C:CF:7F:A8:31:9E" },
+      profile: { name: "我", height_cm: 175, sex: "male" },
+      latest: { id: 12, measured_at: "2026-05-18 07:14", weight_kg: 68.45, impedance_ohm: 486, metrics: { has_body_fat: true, bmi: 22.4, body_fat_percent: 17.8, muscle_kg: 53.80, muscle_percent: 78.6, water_percent: 59.2, visceral_level: 6.0, bmr_kcal: 1662, bone_kg: 3.15, metabolic_age: 26, body_score: 88, body_type: "标准肌肉型", ideal_weight_kg: 66.5 } },
+      previous: { id: 11, measured_at: "2026-05-15 07:44", weight_kg: 68.80, impedance_ohm: 490 }
+    };
+    var demoRecs = {
+      total: 3,
+      items: [
+        demoLatest.latest,
+        { id: 11, measured_at: "2026-05-15 07:44", weight_kg: 68.80, impedance_ohm: 490, metrics: { has_body_fat: true, bmi: 22.5, body_fat_percent: 18.2, muscle_kg: 53.38, body_score: 87 } },
+        { id: 10, measured_at: "2026-05-05 07:28", weight_kg: 69.95, impedance_ohm: 0, metrics: { has_body_fat: false, bmi: 22.8 } }
+      ]
+    };
+    lastData = { latestRes: demoLatest, recsRes: demoRecs };
+    render(demoLatest, demoRecs);
+  }
+
+  function load() {
+    if (/[?&]demo=1/.test(window.location.search)) { loadDemoPreview(); return; }
+    Promise.all([fetchJson("/api/latest"), fetchJson("/api/records?limit=20")])
+      .then(function (res) {
+        $("authBar").className = "auth-bar";
+        lastData = { latestRes: res[0], recsRes: res[1] };
+        render(res[0], res[1]);
+      })
+      .catch(function (err) {
+        if (err && err.code === 401) {
+          $("authBar").className = "auth-bar show";
+          $("status").textContent = "需要输入访问口令";
+          $("dot").className = "dot err";
+        } else {
+          $("status").textContent = "网关未响应";
+          $("dot").className = "dot err";
+        }
+      });
+  }
+
+  $("uKg").addEventListener("click", function () { unit = "kg"; localStorage.setItem("s7.unit", unit); updateUnitUi(); });
+  $("uJin").addEventListener("click", function () { unit = "jin"; localStorage.setItem("s7.unit", unit); updateUnitUi(); });
+  $("tokenBtn").addEventListener("click", function () {
+    token = ($("tokenInput").value || "").trim();
+    sessionStorage.setItem("s7.dash.token", token);
+    load();
+  });
+
+  updateUnitUi();
+  load();
+  setInterval(function () { if (!document.hidden && !/[?&]demo=1/.test(window.location.search)) load(); }, 8000);
+})();
+</script>
+</body>
+</html>

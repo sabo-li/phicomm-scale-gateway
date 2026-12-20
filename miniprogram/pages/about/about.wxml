@@ -1,0 +1,102 @@
+<page-meta root-background-color="{{theme === 'dark' ? '#050811' : '#EDF2F9'}}"></page-meta>
+
+<view class="page-shell theme-{{theme}}">
+  <view class="ambient-stage" aria-hidden="true">
+    <view class="aurora-orb aurora-orb--cyan"></view>
+    <view class="aurora-orb aurora-orb--emerald"></view>
+    <view class="aurora-grid"></view>
+  </view>
+
+  <app-header title="关于" mode="back" theme="{{theme}}"></app-header>
+
+  <view class="page">
+  <!-- Brand Hero Card (tap emblem 5 times to toggle dev demo mode) -->
+  <view class="card about-hero">
+    <view class="app-emblem" bindtap="onBrandTap" hover-class="tap-opacity">
+      <image class="app-emblem__icon" src="/assets/icons/scale-white.png" mode="aspectFit" />
+    </view>
+    <view class="app-name" bindtap="onBrandTap">脂商秤</view>
+    <view class="app-meta-row">
+      <text class="app-version" bindtap="onBrandTap">版本 {{version}}</text>
+      <text class="app-privacy-pill">一秤两测 · 本地留存</text>
+    </view>
+    <view class="app-story">给「社会大学·金融防骗系」交了全款学费附赠的实体教具——站上去测体脂，站下来测智商。体脂还能慢慢减，智商税当年一次缴清。如今彻底断云，用本地网关让它长久服役。</view>
+  </view>
+
+  <!-- System & Feedback Info -->
+  <view class="card card--flush info-card">
+    <view class="info-row">
+      <text class="info-label">数据存储</text>
+      <text class="info-value">自托管本地网关（JSONL）</text>
+    </view>
+    <view class="info-row">
+      <text class="info-label">兼容型号</text>
+      <text class="info-value">斐讯 S7 / S7P（2.4G）</text>
+    </view>
+    <view class="info-row">
+      <text class="info-label">数据备份</text>
+      <text class="info-value">复制网关 data 目录即可备份</text>
+    </view>
+    <view class="info-row">
+      <text class="info-label">意见反馈</text>
+      <button class="feedback-btn" hover-class="tap-opacity" open-type="feedback">提交反馈</button>
+    </view>
+  </view>
+
+  <!-- Professional Health & Measurement Notices -->
+  <view class="card notice-card">
+    <view class="notice-head">
+      <image class="notice-icon" src="/assets/icons/shield.png" mode="aspectFit" />
+      <text class="notice-title">健康与测量专业说明</text>
+    </view>
+
+    <view class="notice-list">
+      <view class="notice-item">
+        <view class="notice-badge">01</view>
+        <view class="notice-text">体脂秤属于家用生物电阻抗（BIA）设备。体脂率、肌肉量、水分、内脏脂肪等均为算法估算值，并非医学诊断结果，也不能替代专业体检。</view>
+      </view>
+      <view class="notice-item">
+        <view class="notice-badge">02</view>
+        <view class="notice-text">本小程序展示的所有数值仅供参考，不用于诊断、治疗、治愈或预防任何疾病。如有健康疑虑，请前往正规医疗机构咨询执业医师。</view>
+      </view>
+      <view class="notice-item">
+        <view class="notice-badge">03</view>
+        <view class="notice-text">各项参考区间会因年龄、性别、身高与训练背景而异。建议结合长期趋势曲线观察变化，而非因单次波动产生焦虑。</view>
+      </view>
+      <view class="notice-item">
+        <view class="notice-badge">04</view>
+        <view class="notice-text">推荐每日固定时间（如清晨空腹）赤脚踩稳电极片并双手握紧手柄测量；饮水、进食、剧烈运动和皮肤干湿度均会影响测量结果。</view>
+      </view>
+      <view class="notice-item">
+        <view class="notice-badge">05</view>
+        <view class="notice-text">体内装有心脏起搏器或其他植入式电子医疗设备者请勿使用体脂功能；孕期及儿童使用前请先咨询专业医生。</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- Open Source References & Credits -->
+  <view class="card card--flush info-card">
+    <view class="ref-head">开源参考与致谢</view>
+    <view class="info-row">
+      <text class="info-label">S7 协议与体成分公式</text>
+      <text class="info-value">Elliont/feixun_s7_web (MIT)</text>
+    </view>
+    <view class="info-row">
+      <text class="info-label">S7 协议 ACK 兼容参考</text>
+      <text class="info-value">custard-pi/phicomm-s7d</text>
+    </view>
+    <view class="info-row">
+      <text class="info-label">Esptouch v0.3 配网参考</text>
+      <text class="info-value">feixun_s7_wifi_setup · Espressif</text>
+    </view>
+    <view class="info-row">
+      <text class="info-label">BMI 判定参考标准</text>
+      <text class="info-value">WS/T 428-2013（中国成人）</text>
+    </view>
+    <view class="info-row">
+      <text class="info-label">界面外观</text>
+      <text class="info-value">脂商秤 · 跟随系统深浅主题</text>
+    </view>
+  </view>
+</view>
+</view>

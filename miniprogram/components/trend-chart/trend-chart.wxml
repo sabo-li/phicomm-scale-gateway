@@ -1,0 +1,11 @@
+<view class="tc-wrap">
+  <canvas
+    id="stock-canvas"
+    type="2d"
+    class="tc-canvas"
+    bindtouchstart="onTouchStart"
+    catchtouchmove="onTouchMove"
+    bindtouchend="onTouchEnd"
+    bindtouchcancel="onTouchCancel"
+  ></canvas>
+</view>

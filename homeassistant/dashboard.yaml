@@ -1,0 +1,91 @@
+# 脂商秤 · Home Assistant 仪表盘示例
+# 使用前请先在「设置 → 设备与服务 → Phicomm Scale Gateway → 设备 → 体重传感器 → 齿轮」
+# 查看实际实体 ID 前缀（例如把设备命名为「脂商秤」后前缀通常为 zhi_shang_cheng），
+# 再将下方所有 fei_xun_s7_ti_zhi_cheng 批量替换为你的实际前缀。
+
+title: 脂商秤
+views:
+  - title: 体脂概览
+    path: body-composition
+    icon: mdi:scale-bathroom
+    type: sections
+    max_columns: 3
+    sections:
+      - type: grid
+        column_span: 2
+        cards:
+          - type: custom:phicomm-scale-card
+            entity: sensor.fei_xun_s7_ti_zhi_cheng_weight
+            refresh_entity: button.fei_xun_s7_ti_zhi_cheng_refresh_now
+            title: 脂商秤
+            unit: kg
+            theme: auto
+            show_sparkline: true
+            show_secondary: true
+            grid_options:
+              columns: full
+              rows: auto
+
+          - type: statistics-graph
+            title: 长期体重与理想体重趋势
+            days_to_show: 90
+            chart_type: line
+            stat_types:
+              - mean
+            grid_options:
+              columns: full
+              rows: 5
+            entities:
+              - entity: sensor.fei_xun_s7_ti_zhi_cheng_weight
+                name: 体重 (公斤)
+              - entity: sensor.fei_xun_s7_ti_zhi_cheng_ideal_weight
+                name: 理想体重 (公斤)
+
+      - type: grid
+        column_span: 1
+        cards:
+          - type: entities
+            title: 身体成分明细
+            show_header_toggle: false
+            entities:
+              - entity: sensor.fei_xun_s7_ti_zhi_cheng_ideal_weight
+                name: 理想体重
+              - entity: sensor.fei_xun_s7_ti_zhi_cheng_bmi
+                name: BMI
+              - entity: sensor.fei_xun_s7_ti_zhi_cheng_body_fat
+                name: 体脂率
+              - entity: sensor.fei_xun_s7_ti_zhi_cheng_fat_mass
+                name: 脂肪量
+              - entity: sensor.fei_xun_s7_ti_zhi_cheng_muscle_mass
+                name: 肌肉量
+              - entity: sensor.fei_xun_s7_ti_zhi_cheng_skeletal_muscle
+                name: 骨骼肌量
+              - entity: sensor.fei_xun_s7_ti_zhi_cheng_visceral_fat_level
+                name: 内脏脂肪等级
+              - entity: sensor.fei_xun_s7_ti_zhi_cheng_body_water
+                name: 水分率
+              - entity: sensor.fei_xun_s7_ti_zhi_cheng_protein
+                name: 蛋白质率
+              - entity: sensor.fei_xun_s7_ti_zhi_cheng_bone_mass
+                name: 骨量
+              - entity: sensor.fei_xun_s7_ti_zhi_cheng_basal_metabolic_rate
+                name: 基础代谢
+              - entity: sensor.fei_xun_s7_ti_zhi_cheng_metabolic_age
+                name: 体年龄
+              - entity: sensor.fei_xun_s7_ti_zhi_cheng_body_type
+                name: 体型判定
+
+          - type: entities
+            title: 网关与设备状态
+            show_header_toggle: false
+            entities:
+              - entity: binary_sensor.fei_xun_s7_ti_zhi_cheng_scale_online
+                name: 体脂秤在线状态
+              - entity: binary_sensor.fei_xun_s7_ti_zhi_cheng_handle_contact_issue
+                name: 手柄电极接触提醒
+              - entity: sensor.fei_xun_s7_ti_zhi_cheng_record_count
+                name: 历史记录数
+              - entity: button.fei_xun_s7_ti_zhi_cheng_refresh_now
+                name: 立即同步数据
+              - entity: button.fei_xun_s7_ti_zhi_cheng_recompute_history
+                name: 重算历史体脂

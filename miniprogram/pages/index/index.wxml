@@ -1,0 +1,514 @@
+<page-meta
+  root-background-color="{{theme === 'dark' ? '#050811' : '#EDF2F9'}}"
+  page-style="{{sheetVisible || gwSheetVisible ? 'overflow: hidden;' : ''}}"
+></page-meta>
+
+<view class="page-shell theme-{{theme}}">
+  <view class="ambient-stage" aria-hidden="true">
+    <view class="aurora-orb aurora-orb--cyan"></view>
+    <view class="aurora-orb aurora-orb--emerald"></view>
+    <view class="aurora-grid"></view>
+  </view>
+
+  <app-header
+    title="脂商秤"
+    mode="tab"
+    statusText="{{statusText}}"
+    statusTone="{{statusTone}}"
+    theme="{{theme}}"
+    bind:toggletheme="onThemeToggled"
+  ></app-header>
+
+  <view class="page page--tab" bindtouchstart="onTouchStart" bindtouchmove="onTouchMove" bindtouchend="onTouchEnd" bindtouchcancel="onTouchCancel">
+    <!-- Demo Mode Banner (only visible when unlocked via About Easter egg) -->
+    <view wx:if="{{demoMode}}" class="demo-banner">
+      <view>
+        <view class="demo-banner__title">演示模式（开发预览）</view>
+        <view class="demo-banner__desc">已载入 24 条模拟记录，支持模拟上秤预览界面效果。</view>
+      </view>
+      <view class="demo-banner__ops">
+        <view class="demo-pill-btn demo-pill-btn--glow" bindtap="simulateWeighIn" hover-class="tap-opacity" role="button">模拟上秤</view>
+        <view class="demo-pill-btn demo-pill-btn--tinted" bindtap="exitDemoMode" hover-class="tap-opacity" role="button">退出演示</view>
+      </view>
+    </view>
+
+    <!-- State 1: Gateway not configured & not in Demo Mode -->
+    <view wx:if="{{!hasGateway && !demoMode}}" class="empty-card">
+      <view class="empty-badge">
+        <image class="empty-badge-icon" src="/assets/icons/gateway.png" mode="aspectFit" />
+      </view>
+      <view class="empty-title">连接你的脂商秤本地网关</view>
+      <view class="empty-text">所有体脂数据仅保存在你自己的局域网网关中，彻底摆脱官方云。首次使用请先配置网关地址或给体脂秤配网。</view>
+      <view class="empty-actions">
+        <button class="btn" hover-class="btn--pressed" bindtap="openGatewaySheet">配置网关地址</button>
+        <button class="btn btn--secondary" hover-class="btn--pressed" bindtap="goProvision">首次使用？去给体脂秤配网</button>
+      </view>
+    </view>
+
+    <!-- State 2: Initial skeleton loading -->
+    <block wx:elif="{{loading && !view}}">
+      <view class="record-bar">
+        <view class="skeleton sk-pill"></view>
+      </view>
+      <view class="card">
+        <view class="skeleton sk-hero-top"></view>
+        <view class="skeleton sk-hero-num"></view>
+        <view class="skeleton sk-hero-sub"></view>
+      </view>
+      <view class="core-grid">
+        <view class="card core-sk" wx:for="{{skeletons}}" wx:key="*this">
+          <view class="skeleton sk-line-sm"></view>
+          <view class="skeleton sk-line-lg"></view>
+          <view class="skeleton sk-line-xs"></view>
+        </view>
+      </view>
+    </block>
+
+    <!-- State 3: Connection error with no cached records -->
+    <view wx:elif="{{error && !view}}" class="empty-card">
+      <view class="empty-badge empty-badge--err">
+        <image class="empty-badge-icon" src="/assets/icons/alert.png" mode="aspectFit" />
+      </view>
+      <view class="empty-title">暂时无法连接网关</view>
+      <view class="empty-text">{{error}}（当前地址：{{gatewayDisplay}}）</view>
+      <view class="empty-actions">
+        <button class="btn" hover-class="btn--pressed" bindtap="refresh">重新连接</button>
+        <button class="btn btn--ghost" hover-class="btn--pressed" bindtap="openGatewaySheet">修改网关地址</button>
+      </view>
+    </view>
+
+    <!-- State 4: Gateway connected, no records yet -->
+    <view wx:elif="{{isEmpty}}" class="empty-card">
+      <view class="empty-badge">
+        <image class="empty-badge-icon" src="/assets/icons/scale.png" mode="aspectFit" />
+      </view>
+      <view class="empty-title">等待首次上秤记录</view>
+      <view class="empty-text">请赤脚踩在体脂秤电极片上，双手轻握手柄保持直立。测量完成后，数据将在数秒内自动出现在这里。</view>
+      <view class="empty-actions">
+        <button class="btn" hover-class="btn--pressed" bindtap="refresh">立即刷新</button>
+        <button class="btn btn--secondary" hover-class="btn--pressed" bindtap="goProvision">添加或配网体脂秤</button>
+      </view>
+    </view>
+
+    <!-- State 5: Full Flagship Measurement Telemetry Dashboard -->
+    <block wx:else>
+      <view wx:if="{{offlineCached}}" class="offline-banner offline-banner--cache">
+        <view class="offline-banner__left">
+          <image class="offline-banner__icon" src="/assets/icons/alert-amber.png" mode="aspectFit" />
+          <text class="offline-banner__text">离线只读 · 上次同步 {{offlineCachedAt || '较早'}}</text>
+        </view>
+        <view class="offline-banner__btn" bindtap="refresh" hover-class="tap-opacity">重连</view>
+      </view>
+      <view wx:elif="{{error}}" class="offline-banner">
+        <view class="offline-banner__left">
+          <image class="offline-banner__icon" src="/assets/icons/alert.png" mode="aspectFit" />
+          <text class="offline-banner__text">{{error}}</text>
+        </view>
+        <view class="offline-banner__btn" bindtap="refresh" hover-class="tap-opacity">重试</view>
+      </view>
+
+      <!-- Record Switcher + Refresh Bar -->
+      <view class="record-bar">
+        <view
+          class="rec-nav-btn {{canPrev ? '' : 'rec-nav-btn--disabled'}}"
+          bindtap="prevRecord"
+          hover-class="{{canPrev ? 'tap-opacity' : 'none'}}"
+          aria-label="查看上一次记录"
+          role="button"
+        >
+          <view class="nav-chev nav-chev--left"></view>
+        </view>
+
+        <view class="rec-bar-center {{dateAnimClass}}" bindtap="jumpLatest">
+          <view class="rec-date-row">
+            <text class="rec-date">{{view.dateText}}</text>
+            <text class="rec-clock num">{{view.metaTime}}</text>
+          </view>
+          <view class="rec-sub-row">
+            <text wx:if="{{isLatest}}" class="rec-tag rec-tag--latest">最新测量 · 左右滑切记录</text>
+            <text wx:else class="rec-tag">第 {{cursor + 1}} / {{records.length}} 次 · 点此回最新</text>
+          </view>
+        </view>
+
+        <view
+          class="rec-nav-btn {{canNext ? '' : 'rec-nav-btn--disabled'}}"
+          bindtap="nextRecord"
+          hover-class="{{canNext ? 'tap-opacity' : 'none'}}"
+          aria-label="查看下一次记录"
+          role="button"
+        >
+          <view class="nav-chev nav-chev--right"></view>
+        </view>
+
+        <view
+          class="rec-refresh-btn {{refreshing ? 'rec-refresh-btn--spin' : ''}}"
+          bindtap="refresh"
+          hover-class="tap-opacity"
+          aria-label="刷新最新数据"
+          role="button"
+        >
+          <image class="rec-refresh-icon icon-adaptive" src="/assets/icons/refresh.png" mode="aspectFit" />
+        </view>
+      </view>
+
+      <!-- Animated Record Content Stage -->
+      <view class="rec-stage">
+        <view
+          class="rec-drag-layer {{dragging ? '' : 'rec-drag-layer--snap'}}"
+          style="transform: translate3d({{dragX}}px, 0, 0);"
+        >
+          <!-- Flagship Spatial Glass Hero + 60fps Holographic Orbital Core -->
+          <view class="card hero-card {{slideClass}}">
+            <view class="hero-ambient"></view>
+
+            <!-- Measurement Mode Status Row -->
+            <view class="hero-telemetry-row">
+              <view class="telemetry-chip {{view.hasBodyFat ? '' : 'telemetry-chip--zero'}}">
+                <view class="telemetry-pulse"></view>
+                <text class="num">{{view.impedanceText}}</text>
+              </view>
+              <view wx:if="{{view.bodyTypeText}}" class="badge badge--good">{{view.bodyTypeText}}</view>
+            </view>
+
+            <view class="hero-main">
+              <view class="hero-left" data-key="weight_kg" bindtap="openMetric" hover-class="tap-opacity">
+                <view class="hero-label-row">
+                  <text class="hero-label">实时体重</text>
+                  <view
+                    class="unit-switch"
+                    catchtap="toggleUnit"
+                    hover-class="tap-opacity"
+                    hover-stop-propagation="true"
+                    aria-label="切换公斤与斤单位"
+                    role="button"
+                  >
+                    <text class="unit-switch__opt {{weightUnit === 'kg' ? 'unit-switch__opt--on' : ''}}">公斤</text>
+                    <text class="unit-switch__opt {{weightUnit === 'jin' ? 'unit-switch__opt--on' : ''}}">斤</text>
+                  </view>
+                </view>
+                <view class="hero-weight-row">
+                  <text class="hero-weight num">{{view.weightText}}</text>
+                  <text class="hero-unit">{{view.weightUnitLabel}}</text>
+                </view>
+                <view class="hero-delta-wrap" wx:if="{{view.weightTrend}}">
+                  <view class="delta-pill delta-pill--{{view.weightTrend.tone}}">
+                    <text>{{view.weightTrend.arrow}}</text>
+                    <text>{{view.weightTrend.text}}</text>
+                  </view>
+                </view>
+              </view>
+
+              <!-- 60fps Canvas 2D Holographic Orbital Core -->
+              <view class="hero-right">
+                <bio-orb
+                  score="{{view.score.num}}"
+                  scoreText="{{view.score.valueText}}"
+                  hasBio="{{view.hasBodyFat}}"
+                  impedance="{{view.impedanceOhm}}"
+                  subText="{{view.hasBodyFat ? (view.bodyTypeText || '综合评估') : '仅测体重'}}"
+                  theme="{{theme}}"
+                  scanSeq="{{orbScanSeq}}"
+                  bind:orbtap="onOrbTap"
+                ></bio-orb>
+              </view>
+            </view>
+
+            <!-- Hero Footer: Ideal Weight Luminous Corridor + Recent Sparkline + Compare Baseline -->
+            <view class="hero-foot">
+              <view
+                wx:if="{{view.idealInfo}}"
+                class="ideal-gauge {{view.idealInfo.inIdealRange ? 'ideal-gauge--ok' : ''}}"
+                data-key="ideal_weight_kg"
+                bindtap="openMetric"
+                hover-class="tap-opacity"
+                role="button"
+              >
+                <view class="ideal-gauge__head">
+                  <text class="ideal-gauge__title">{{view.idealInfo.titleText}}</text>
+                  <text class="ideal-gauge__gap num">{{view.idealInfo.gapText}}</text>
+                </view>
+                <view class="ideal-gauge__track">
+                  <view class="ideal-gauge__safe"></view>
+                  <view class="ideal-gauge__center"></view>
+                  <view class="ideal-gauge__pin" style="left: {{view.idealInfo.pinPct}}%;"></view>
+                </view>
+                <view class="ideal-gauge__labels">
+                  <text>偏轻</text>
+                  <text>标准区间 (−10% ~ +10%)</text>
+                  <text>偏重</text>
+                </view>
+              </view>
+
+              <!-- Mini Recent Weight Trajectory Sparkline -->
+              <view
+                wx:if="{{view.sparkValues && view.sparkValues.length >= 2}}"
+                class="hero-spark-box"
+                bindtap="goTrends"
+                hover-class="tap-opacity"
+                role="button"
+              >
+                <view class="hero-spark-head">
+                  <text class="hero-spark-title">近期体重变化</text>
+                  <text class="hero-spark-link">查看趋势 ›</text>
+                </view>
+                <spark-line values="{{view.sparkValues}}" theme="{{theme}}"></spark-line>
+              </view>
+
+              <view class="cmp-bar">
+                <text class="cmp-bar__label">对比基线</text>
+                <view class="cmp-pills">
+                  <view
+                    wx:for="{{compareModes}}"
+                    wx:key="key"
+                    class="cmp-pill {{compareMode === item.key ? 'cmp-pill--on' : ''}}"
+                    data-mode="{{item.key}}"
+                    bindtap="selectCompareMode"
+                    hover-class="tap-opacity"
+                    role="button"
+                  >{{item.shortLabel}}</view>
+                </view>
+              </view>
+            </view>
+          </view>
+
+          <!-- Outlier Mis-Weigh Alert Banner -->
+          <view wx:if="{{view.outlierWarning}}" class="callout callout--err outlier-card">
+            <image class="callout__icon" src="/assets/icons/alert.png" mode="aspectFit" />
+            <view class="callout__body">
+              <view class="callout__title">{{view.outlierWarning.title}}</view>
+              <view class="callout__text">{{view.outlierWarning.desc}}</view>
+              <view class="outlier-actions">
+                <view
+                  class="outlier-del-btn"
+                  bindtap="confirmDeleteOutlier"
+                  hover-class="tap-opacity"
+                  role="button"
+                >{{deletingOutlier ? '移除中…' : '移除此误测记录'}}</view>
+              </view>
+            </view>
+          </view>
+
+          <!-- Weight-Only Guidance Banner -->
+          <view wx:if="{{!view.hasBodyFat}}" class="callout callout--warn">
+            <image class="callout__icon" src="/assets/icons/alert-amber.png" mode="aspectFit" />
+            <view class="callout__body">
+              <view class="callout__title">本次仅记录了体重与 BMI</view>
+              <view class="callout__text">未检测到体脂数据。赤脚踩稳电极片并双手轻握手柄，即可测量完整身体成分。</view>
+            </view>
+          </view>
+
+          <!-- Feet-only Handle Contact Guidance Banner -->
+          <view wx:elif="{{view.contactWarning}}" class="callout callout--warn">
+            <image class="callout__icon" src="/assets/icons/alert-amber.png" mode="aspectFit" />
+            <view class="callout__body">
+              <view class="callout__title">{{view.contactWarning.title}}</view>
+              <view class="callout__text">{{view.contactWarning.desc}}</view>
+            </view>
+          </view>
+
+          <!-- Core 4-Metric Bento Grid (2x2) -->
+          <view class="section-head">
+            <text class="section-title">核心指标</text>
+            <text class="section-note section-note--muted">点按查看参考区间与说明</text>
+          </view>
+
+          <view class="core-grid {{slideClass}} rec-stagger-1">
+            <view
+              class="core-card"
+              wx:for="{{view.core}}"
+              wx:key="key"
+              data-key="{{item.key}}"
+              bindtap="openMetric"
+              hover-class="tap-card"
+              role="button"
+            >
+              <view class="core-card__top">
+                <view class="core-card__title-wrap">
+                  <view class="core-ic core-ic--{{item.key}}">
+                    <view class="core-glyph core-glyph--{{item.key}}"></view>
+                  </view>
+                  <text class="core-card__label">{{item.label}}</text>
+                </view>
+                <view
+                  wx:if="{{item.status && item.status.label}}"
+                  class="badge badge--{{item.status.level}}"
+                >{{item.status.label}}</view>
+              </view>
+
+              <view class="core-card__val-row">
+                <text class="core-card__val num">{{item.valueText}}</text>
+                <text class="core-card__unit" wx:if="{{item.unit}}">{{item.unit}}</text>
+              </view>
+
+              <!-- 15-Segment Luminous LED Array for Visceral Fat (1..59) -->
+              <view wx:if="{{item.visceralLeds && item.visceralLeds.length}}" class="vis-led-bar">
+                <view
+                  wx:for="{{item.visceralLeds}}"
+                  wx:key="lv"
+                  wx:for-item="led"
+                  class="vis-led-seg {{led.state ? 'vis-led-seg--' + led.state : ''}}"
+                ></view>
+                <text wx:if="{{item.visceralOverflow}}" class="vis-led-over num">{{item.visceralOverflow}}</text>
+              </view>
+
+              <!-- Standard Multi-Zone Spectrum Bar -->
+              <view wx:elif="{{item.scale}}" class="mini-scale">
+                <view
+                  wx:for="{{item.scale.segments}}"
+                  wx:key="label"
+                  wx:for-item="seg"
+                  class="mini-scale__seg mini-scale__seg--{{seg.level}} {{seg.active ? 'mini-scale__seg--active' : ''}}"
+                  style="flex: {{seg.flex}};"
+                ></view>
+                <view
+                  class="mini-scale__dot mini-scale__dot--{{item.status.level}}"
+                  style="left: {{item.scale.markerPct}}%;"
+                ></view>
+              </view>
+              <view wx:else class="core-card__placeholder-bar"></view>
+
+              <view class="core-card__foot">
+                <text class="core-card__sub" wx:if="{{item.secondary}}">{{item.secondary}}</text>
+                <text class="core-card__sub" wx:elif="{{item.trend}}">{{item.trend.arrow}} {{item.trend.shortText}}</text>
+                <text
+                  wx:if="{{item.secondary && item.trend && item.trend.shortText !== '--'}}"
+                  class="core-card__delta core-card__delta--{{item.trend.tone}}"
+                >{{item.trend.arrow}} {{item.trend.shortText}}</text>
+              </view>
+            </view>
+          </view>
+
+          <!-- Proportional Stacked Tissue Composition Bar Card -->
+          <view wx:if="{{view.composition}}" class="card composition-card {{slideClass}} rec-stagger-1">
+            <view class="comp-head">
+              <text class="comp-title">身体组织构成</text>
+              <text class="comp-sub">按本次测量推算的各项占比</text>
+            </view>
+            <view class="comp-bar">
+              <view
+                wx:for="{{view.composition.parts}}"
+                wx:key="key"
+                class="comp-seg comp-seg--{{item.key}}"
+                style="width: {{item.pct}}%;"
+              ></view>
+            </view>
+            <view class="comp-legend">
+              <view class="comp-legend__item" wx:for="{{view.composition.parts}}" wx:key="key">
+                <view class="comp-swatch comp-swatch--{{item.key}}"></view>
+                <text>{{item.name}} {{item.kgText}}</text>
+              </view>
+            </view>
+          </view>
+
+          <!-- Full Body Composition Grouped Cards -->
+          <view class="section-head">
+            <text class="section-title">全部身体指标</text>
+            <text class="section-note" bindtap="goTrends">查看趋势 ›</text>
+          </view>
+
+          <view class="card card--flush group-card {{slideClass}} rec-stagger-2" wx:for="{{view.groups}}" wx:key="key" wx:for-item="group">
+            <view class="group-head">
+              <text class="group-title">{{group.title}}</text>
+              <text class="group-sub">{{group.subtitle}}</text>
+            </view>
+
+            <view
+              class="metric-row"
+              wx:for="{{group.items}}"
+              wx:key="key"
+              wx:for-item="item"
+              data-key="{{item.key}}"
+              bindtap="openMetric"
+              hover-class="tap-row"
+              role="button"
+            >
+              <view class="metric-row__left">
+                <view class="metric-row__title-line">
+                  <text class="metric-row__name">{{item.label}}</text>
+                  <view
+                    wx:if="{{item.status && item.status.label}}"
+                    class="badge badge--{{item.status.level}}"
+                  >{{item.status.label}}</view>
+                </view>
+                <view class="metric-row__sub-line" wx:if="{{item.secondary || (item.trend && item.trend.text)}}">
+                  <text wx:if="{{item.secondary}}" class="metric-row__sec">{{item.secondary}}</text>
+                  <text wx:if="{{item.secondary && item.trend && item.trend.shortText !== '--'}}" class="metric-row__sep">·</text>
+                  <text
+                    wx:if="{{item.trend && item.trend.shortText !== '--'}}"
+                    class="metric-row__delta metric-row__delta--{{item.trend.tone}}"
+                  >{{item.trend.arrow}} {{item.trend.shortText}}</text>
+                </view>
+              </view>
+
+              <view class="metric-row__right">
+                <view class="metric-row__val-wrap">
+                  <text class="metric-row__val {{item.kind === 'text' ? 'metric-row__val--text' : 'num'}}">{{item.valueText}}</text>
+                  <text class="metric-row__unit" wx:if="{{item.unit}}">{{item.unit}}</text>
+                </view>
+                <view class="row-chev"></view>
+              </view>
+            </view>
+          </view>
+        </view>
+      </view>
+    </block>
+  </view>
+
+  <!-- Metric Reference Scale Bottom Sheet -->
+  <metric-sheet
+    visible="{{sheetVisible}}"
+    metric="{{activeMetric}}"
+    theme="{{theme}}"
+    bind:close="closeMetric"
+  ></metric-sheet>
+
+  <!-- Quick Gateway Config Bottom Sheet -->
+  <block wx:if="{{gwSheetVisible}}">
+    <view class="sheet-mask" bindtap="closeGatewaySheet" catchtouchmove="noop"></view>
+    <view class="sheet-panel" style="bottom: {{gwKeyboardHeight}}px;" catchtap="noop" catchtouchmove="noop">
+      <view class="sheet-handle"></view>
+      <view class="sheet-head">
+        <text class="sheet-title">配置网关地址</text>
+        <view class="sheet-close" bindtap="closeGatewaySheet" hover-class="tap-opacity">
+          <text class="sheet-close-x">×</text>
+        </view>
+      </view>
+
+      <view class="field">
+        <view class="field-label">网关地址（局域网 IP 或 HTTPS 域名）</view>
+        <input
+          class="input"
+          value="{{gwUrlInput}}"
+          adjust-position="{{false}}"
+          bindkeyboardheightchange="onGwKeyboardHeight"
+          bindinput="onGwUrlInput"
+          placeholder="如 192.168.1.10:8088 或 https://scale.example.com"
+        />
+        <view class="field-hint">局域网只填 IP 默认使用 8088 端口；公网反代或正式版小程序可填 https:// 域名。</view>
+      </view>
+      <view class="field">
+        <view class="field-label">访问口令（选填）</view>
+        <input
+          class="input"
+          password="true"
+          value="{{gwTokenInput}}"
+          adjust-position="{{false}}"
+          bindkeyboardheightchange="onGwKeyboardHeight"
+          bindinput="onGwTokenInput"
+          placeholder="网关未启用 --api-token 可留空"
+        />
+      </view>
+
+      <view wx:if="{{gwTestMsg}}" class="gw-status {{gwTestOk ? 'gw-status--ok' : 'gw-status--err'}}">
+        {{gwTestMsg}}
+      </view>
+
+      <view class="gw-actions">
+        <button class="btn btn--secondary gw-btn" hover-class="btn--pressed" bindtap="testGateway" disabled="{{gwTesting}}">
+          {{gwTesting ? '测试中…' : '测试连接'}}
+        </button>
+        <button class="btn gw-btn" hover-class="btn--pressed" bindtap="saveGateway">保存并连接</button>
+      </view>
+    </view>
+  </block>
+</view>

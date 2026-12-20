@@ -1,0 +1,5 @@
+.spark-canvas {
+  width: 100%;
+  height: 76rpx;
+  display: block;
+}

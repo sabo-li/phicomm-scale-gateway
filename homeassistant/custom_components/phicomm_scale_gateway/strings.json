@@ -1,0 +1,75 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect Phicomm Scale Gateway",
+        "description": "Enter the local LAN address of your phicomm-scale-gateway service (native LAN deployment recommended so scale pairing stays on the same subnet).",
+        "data": {
+          "base_url": "Gateway URL",
+          "api_token": "API Bearer Token (optional)",
+          "scan_interval": "Poll interval (seconds)"
+        },
+        "data_description": {
+          "base_url": "Example: http://192.168.1.10:8088",
+          "api_token": "Only required when --api-token is enabled on the gateway.",
+          "scan_interval": "Between 10 and 3600 seconds (default 30s)."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Unable to reach the gateway. Verify LAN connectivity and port 8088.",
+      "invalid_auth": "Authentication failed. Check your API Bearer Token.",
+      "invalid_url": "Please enter a valid http:// or https:// URL.",
+      "unknown": "Unexpected error occurred while connecting to the gateway."
+    },
+    "abort": {
+      "already_configured": "This gateway URL is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Phicomm Scale Gateway Options",
+        "data": {
+          "api_token": "API Bearer Token (optional)",
+          "scan_interval": "Poll interval (seconds)"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "weight": { "name": "Weight" },
+      "ideal_weight": { "name": "Ideal weight" },
+      "bmi": { "name": "BMI" },
+      "body_fat_percent": { "name": "Body fat" },
+      "fat_mass": { "name": "Fat mass" },
+      "muscle_mass": { "name": "Muscle mass" },
+      "muscle_percent": { "name": "Muscle rate" },
+      "skeletal_muscle": { "name": "Skeletal muscle" },
+      "water_percent": { "name": "Body water" },
+      "water_mass": { "name": "Water mass" },
+      "protein_percent": { "name": "Protein" },
+      "protein_mass": { "name": "Protein mass" },
+      "bone_mass": { "name": "Bone mass" },
+      "lbm": { "name": "Lean body mass" },
+      "visceral_fat_level": { "name": "Visceral fat level" },
+      "bmr": { "name": "Basal metabolic rate" },
+      "metabolic_age": { "name": "Metabolic age" },
+      "body_score": { "name": "Body score" },
+      "obesity_degree": { "name": "Obesity degree" },
+      "body_type": { "name": "Body type" },
+      "fat_grade": { "name": "Fat grade" },
+      "impedance": { "name": "Impedance" },
+      "record_count": { "name": "Record count" }
+    },
+    "binary_sensor": {
+      "scale_online": { "name": "Scale online" },
+      "handle_contact_issue": { "name": "Handle contact issue" }
+    },
+    "button": {
+      "refresh_now": { "name": "Refresh now" },
+      "recompute_history": { "name": "Recompute history" }
+    }
+  }
+}

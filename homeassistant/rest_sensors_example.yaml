@@ -1,0 +1,79 @@
+# 轻量级备选方案：无需安装自定义集成，直接使用 Home Assistant 内置 rest 平台读取本地网关。
+# 将以下片段复制到 configuration.yaml 并把 192.168.1.10:8088 替换为你的网关局域网地址即可。
+# 如果网关启用了 --api-token，请取消 headers 注释并填入实际令牌。
+
+rest:
+  - resource: http://192.168.1.10:8088/api/latest
+    scan_interval: 30
+    timeout: 10
+    # headers:
+    #   Authorization: "Bearer YOUR_API_TOKEN"
+    sensor:
+      - name: "脂商秤 体重"
+        unique_id: phicomm_rest_weight
+        device_class: weight
+        state_class: measurement
+        unit_of_measurement: "kg"
+        value_template: "{{ value_json.latest.weight_kg if value_json.latest else none }}"
+        json_attributes_path: "$.latest"
+        json_attributes:
+          - measured_at
+          - metrics
+
+      - name: "脂商秤 理想体重"
+        unique_id: phicomm_rest_ideal_weight
+        device_class: weight
+        state_class: measurement
+        unit_of_measurement: "kg"
+        value_template: >-
+          {% if value_json.latest and value_json.latest.metrics %}
+            {{ value_json.latest.metrics.ideal_weight_kg }}
+          {% elif value_json.profile %}
+            {% set h = value_json.profile.height_cm | float(175) %}
+            {% if value_json.profile.sex == 'female' %}
+              {{ (0.6 * (h - 70)) | round(1) }}
+            {% else %}
+              {{ (0.7 * (h - 80)) | round(1) }}
+            {% endif %}
+          {% else %}
+            none
+          {% endif %}
+
+      - name: "脂商秤 BMI"
+        unique_id: phicomm_rest_bmi
+        state_class: measurement
+        value_template: "{{ value_json.latest.metrics.bmi if value_json.latest and value_json.latest.metrics else none }}"
+
+      - name: "脂商秤 体脂率"
+        unique_id: phicomm_rest_body_fat
+        state_class: measurement
+        unit_of_measurement: "%"
+        value_template: "{{ value_json.latest.metrics.body_fat_percent if value_json.latest and value_json.latest.metrics else none }}"
+
+      - name: "脂商秤 肌肉量"
+        unique_id: phicomm_rest_muscle_mass
+        device_class: weight
+        state_class: measurement
+        unit_of_measurement: "kg"
+        value_template: "{{ value_json.latest.metrics.muscle_kg if value_json.latest and value_json.latest.metrics else none }}"
+
+      - name: "脂商秤 内脏脂肪等级"
+        unique_id: phicomm_rest_visceral_fat
+        state_class: measurement
+        value_template: "{{ value_json.latest.metrics.visceral_level if value_json.latest and value_json.latest.metrics else none }}"
+
+      - name: "脂商秤 健康评分"
+        unique_id: phicomm_rest_body_score
+        state_class: measurement
+        unit_of_measurement: "pts"
+        value_template: "{{ value_json.latest.metrics.body_score if value_json.latest and value_json.latest.metrics else none }}"
+
+      - name: "脂商秤 基础代谢"
+        unique_id: phicomm_rest_bmr
+        state_class: measurement
+        unit_of_measurement: "kcal/d"
+        value_template: "{{ value_json.latest.metrics.bmr_kcal if value_json.latest and value_json.latest.metrics else none }}"
+
+      - name: "脂商秤 体型判定"
+        unique_id: phicomm_rest_body_type
+        value_template: "{{ value_json.latest.metrics.body_type if value_json.latest and value_json.latest.metrics else none }}"

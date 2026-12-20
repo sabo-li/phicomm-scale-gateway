@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rust:
+    name: Rust Build & Test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Run unit tests
+        run: cargo test --locked
+      - name: Build release binaries
+        run: cargo build --release --locked
+
+  clients-and-ha:
+    name: Frontend & Home Assistant Checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Check JavaScript syntax
+        run: |
+          find web miniprogram homeassistant/www -name '*.js' -print0 | xargs -0 -n1 node --check
+      - name: Check Home Assistant Python, JSON & dashboard YAML
+        run: |
+          python3 -m pip install --quiet pyyaml
+          python3 -m py_compile homeassistant/custom_components/phicomm_scale_gateway/*.py
+          python3 - <<'PY'
+          import json, pathlib, re, yaml
+
+          for path in list(pathlib.Path("homeassistant").rglob("*.json")) + list(pathlib.Path("miniprogram").rglob("*.json")):
+              json.loads(path.read_text(encoding="utf-8"))
+
+          en = json.loads(pathlib.Path("homeassistant/custom_components/phicomm_scale_gateway/translations/en.json").read_text(encoding="utf-8"))
+          slugify = lambda s: re.sub(r"[^a-z0-9]+", "_", s.lower()).strip("_")
+          valid = {dom: {slugify(v["name"]) for v in items.values()} for dom, items in en["entity"].items()}
+
+          dash_text = pathlib.Path("homeassistant/dashboard.yaml").read_text(encoding="utf-8")
+          yaml.safe_load(dash_text)
+          yaml.safe_load(pathlib.Path("homeassistant/rest_sensors_example.yaml").read_text(encoding="utf-8"))
+
+          ents = re.findall(r"entity:\s*([a-z_]+)\.fei_xun_s7_ti_zhi_cheng_([a-z0-9_]+)", dash_text)
+          bad = [(d, s) for d, s in ents if s not in valid.get(d, set())]
+          assert not bad, f"Invalid entity slugs in homeassistant/dashboard.yaml: {bad}"
+          print(f"Verified {len(ents)} dashboard entities and all JSON/YAML/Python files.")
+          PY

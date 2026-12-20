@@ -1,0 +1,7 @@
+{
+  "navigationBarTitleText": "配网新秤",
+  "navigationStyle": "custom",
+  "usingComponents": {
+    "app-header": "/components/app-header/app-header"
+  }
+}

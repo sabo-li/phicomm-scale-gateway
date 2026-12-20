@@ -1,0 +1,19 @@
+<view class="tab-wrap theme-{{theme}} {{hidden ? 'tab-wrap--hidden' : ''}}" role="navigation" aria-label="底部导航">
+  <view class="tab-bar">
+    <view
+      wx:for="{{list}}"
+      wx:key="pagePath"
+      class="tab-item {{selected === index ? 'tab-item--on' : ''}}"
+      data-index="{{index}}"
+      bindtap="switchTab"
+      hover-class="tab-item--pressed"
+      aria-label="{{item.text}}"
+      role="button"
+    >
+      <view class="tab-icon-wrap {{selected === index ? 'tab-icon-wrap--on' : ''}}">
+        <image class="tab-icon {{selected === index ? 'tab-icon--on' : ''}}" src="{{selected === index ? item.iconOn : item.icon}}" mode="aspectFit" />
+      </view>
+      <text class="tab-text">{{item.text}}</text>
+    </view>
+  </view>
+</view>

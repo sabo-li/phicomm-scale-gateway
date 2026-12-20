@@ -1,0 +1,51 @@
+name: 问题反馈 / Bug Report
+description: 反馈网关、配网、Web 网页版、微信小程序或 Home Assistant 集成中的问题
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈！提交前请确认你的设备为 **斐讯 S7 / S7P**（本项目暂不支持 S7PE / S9），并注意**不要在日志或截图中暴露个人 Wi-Fi 密码、API Token 或真实隐私数据**。
+  - type: dropdown
+    id: model
+    attributes:
+      label: 体脂秤型号
+      options:
+        - 斐讯 S7（带手柄）
+        - 斐讯 S7P
+        - 其他型号（请注明）
+    validations:
+      required: true
+  - type: dropdown
+    id: component
+    attributes:
+      label: 涉及模块
+      options:
+        - 本地网关（phicomm-scale-gateway）
+        - 命令行配网工具（phicomm-scale-setup）
+        - Web 响应式网页版（/app/）或内置仪表盘（/）
+        - 微信小程序（miniprogram/）
+        - Home Assistant 集成或自定义卡片（homeassistant/）
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: 运行环境
+      description: 操作系统、架构、Rust / Home Assistant / 微信基础库版本等
+      placeholder: "例如：macOS 15 arm64 / Ubuntu 24.04 x86_64 / Home Assistant OS 18.4"
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: 问题描述与复现步骤
+      placeholder: "请描述你做了什么操作、预期结果是什么、实际发生了什么。"
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: 相关日志或截图（请先脱敏）
+      description: 网关可加上 --verbose 运行后截取脱敏日志
+      render: text
