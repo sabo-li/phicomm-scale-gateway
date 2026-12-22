@@ -229,27 +229,73 @@ fn le16(data: &[u8], off: usize) -> u16 {
     (data[off] as u16) | ((data[off + 1] as u16) << 8)
 }
 
+fn is_plausible_impedance(v: u16) -> bool {
+    (IMPEDANCE_MIN..=IMPEDANCE_MAX).contains(&v)
+}
+
 fn plausible(values: &[u16]) -> usize {
-    values
+    values.iter().copied().filter(|&v| is_plausible_impedance(v)).count()
+}
+
+/// 斐讯 S7 固件对未测得阻抗（开路/仅双脚/纯称重）的通道会写入大端占位值
+/// `1000 + 4 * weight_kg`（对应 z_index = 0，体重 < 125kg 时落在 1000..1500）。
+fn expected_open_placeholder(plain: &[u8], cmd: u16) -> Option<u16> {
+    let weight_off = if cmd == CMD_REPORT { 43 } else { 37 };
+    if plain.len() < weight_off + 2 {
+        return None;
+    }
+    let weight_centi = be16(plain, weight_off);
+    if !(WEIGHT_MIN_CENTI..=WEIGHT_MAX_CENTI).contains(&weight_centi) {
+        return None;
+    }
+    Some((1000u32 + (weight_centi as u32 * 4) / 100) as u16)
+}
+
+fn is_open_placeholder(v: u16, expected: Option<u16>) -> bool {
+    v < IMPEDANCE_MIN && expected.is_some_and(|exp| v.abs_diff(exp) <= 20)
+}
+
+fn looks_like_be_open_or_feet_only(be: &[u16], expected: Option<u16>) -> bool {
+    if be.len() < 6 {
+        return false;
+    }
+    let all_explained = be
         .iter()
-        .filter(|&&v| (IMPEDANCE_MIN..=IMPEDANCE_MAX).contains(&v))
-        .count()
+        .all(|&v| is_plausible_impedance(v) || is_open_placeholder(v, expected));
+    let any_placeholder = be.iter().any(|&v| is_open_placeholder(v, expected));
+    if all_explained && any_placeholder {
+        return true;
+    }
+    let head = be[0];
+    let uniform_head_placeholder =
+        head > 0 && head < IMPEDANCE_MIN && be[0..5].iter().all(|&v| v == head);
+    uniform_head_placeholder
+        && (is_plausible_impedance(be[FOOT_CHANNEL_INDEX]) || be[FOOT_CHANNEL_INDEX] == head)
 }
 
 pub fn parse_impedances(plain: &[u8], cmd: u16) -> (Vec<u16>, &'static str) {
-    if plain.len() < 58 {
-        return (vec![0; 6], "short");
-    }
     let (be_off, le_off, be_name, le_name) = if cmd == CMD_REPORT {
         (46usize, 45usize, "be46", "le45")
     } else {
         (40usize, 40usize, "be40", "le40")
     };
+    let min_len = be_off.max(le_off) + 12;
+    if plain.len() < min_len {
+        return (vec![0; 6], "short");
+    }
     let be: Vec<u16> = (0..6).map(|i| be16(plain, be_off + i * 2)).collect();
     let le: Vec<u16> = (0..6).map(|i| le16(plain, le_off + i * 2)).collect();
+    let expected = expected_open_placeholder(plain, cmd);
     let be_count = plausible(&be);
     let le_count = plausible(&le);
-    if be_count >= 4 || be_count >= le_count {
+    let be_foot_ok = is_plausible_impedance(be[FOOT_CHANNEL_INDEX]);
+    let le_foot_ok = is_plausible_impedance(le[FOOT_CHANNEL_INDEX]);
+
+    if be_count >= 4
+        || looks_like_be_open_or_feet_only(&be, expected)
+        || (be_foot_ok && !le_foot_ok)
+        || be_count >= le_count
+    {
         (be, be_name)
     } else {
         (le, le_name)
@@ -397,5 +443,107 @@ mod tests {
             "feet_only"
         );
         assert_eq!(contact_quality(&make(vec![0; 6])), "none");
+    }
+
+    fn build_record_frame(weight_centi: u16, data_type: u8, imp_bytes: [u8; 12]) -> Vec<u8> {
+        let mut p = vec![0u8; 64];
+        p[0..4].copy_from_slice(&[0x55, 0xAA, 0x00, 64]);
+        p[12..18].copy_from_slice(&[0xAA, 0xBB, 0xCC, 0x11, 0x22, 0x33]);
+        p[26..28].copy_from_slice(&CMD_RECORD.to_be_bytes());
+        p[30..36].copy_from_slice(&[24, 6, 1, 8, 30, 13]);
+        p[37..39].copy_from_slice(&weight_centi.to_be_bytes());
+        p[39] = data_type;
+        p[40..52].copy_from_slice(&imp_bytes);
+        xor(&seal(&p))
+    }
+
+    fn encode_be(values: [u16; 6]) -> [u8; 12] {
+        let mut out = [0u8; 12];
+        for (i, v) in values.into_iter().enumerate() {
+            out[i * 2..i * 2 + 2].copy_from_slice(&v.to_be_bytes());
+        }
+        out
+    }
+
+    fn encode_le(values: [u16; 6]) -> [u8; 12] {
+        let mut out = [0u8; 12];
+        for (i, v) in values.into_iter().enumerate() {
+            out[i * 2..i * 2 + 2].copy_from_slice(&v.to_le_bytes());
+        }
+        out
+    }
+
+    #[test]
+    fn record_feet_only_preserves_be_foot_impedance() {
+        let expected_dt = NaiveDate::from_ymd_opt(2024, 6, 1)
+            .unwrap()
+            .and_hms_opt(8, 30, 13)
+            .unwrap();
+        let now = NaiveDate::from_ymd_opt(2024, 6, 2)
+            .unwrap()
+            .and_hms_opt(8, 30, 0)
+            .unwrap();
+        let plain = build_record_frame(
+            8015,
+            6,
+            encode_be([1320, 1320, 1320, 1320, 1320, 4315]),
+        );
+        assert!(frame_is_valid(&plain));
+        let record = parse_record(&plain, now).unwrap();
+        assert_eq!(record.impedance_layout, "be40");
+        assert_eq!(record.impedances, vec![1320, 1320, 1320, 1320, 1320, 4315]);
+        assert!((body_impedance(&record) - 431.5).abs() < 1e-9);
+        assert_eq!(contact_quality(&record), "feet_only");
+        assert_eq!(record.measured_at, expected_dt);
+    }
+
+    #[test]
+    fn record_feet_only_even_when_le_foot_looks_plausible() {
+        let now = NaiveDate::from_ymd_opt(2024, 6, 2)
+            .unwrap()
+            .and_hms_opt(8, 30, 0)
+            .unwrap();
+        let plain = build_record_frame(
+            8040,
+            6,
+            encode_be([1321, 1321, 1321, 1321, 1321, 4177]),
+        );
+        assert!(frame_is_valid(&plain));
+        let record = parse_record(&plain, now).unwrap();
+        assert_eq!(record.impedance_layout, "be40");
+        assert!((body_impedance(&record) - 417.7).abs() < 1e-9);
+        assert_eq!(contact_quality(&record), "feet_only");
+    }
+
+    #[test]
+    fn record_weight_only_does_not_fabricate_le_impedance() {
+        let now = NaiveDate::from_ymd_opt(2024, 6, 2)
+            .unwrap()
+            .and_hms_opt(8, 30, 0)
+            .unwrap();
+        let plain = build_record_frame(8075, 0, encode_be([1322; 6]));
+        assert!(frame_is_valid(&plain));
+        let record = parse_record(&plain, now).unwrap();
+        assert_eq!(record.impedance_layout, "be40");
+        assert_eq!(body_impedance(&record), 0.0);
+        assert_eq!(contact_quality(&record), "none");
+    }
+
+    #[test]
+    fn record_full_le_fallback_still_works() {
+        let now = NaiveDate::from_ymd_opt(2024, 6, 2)
+            .unwrap()
+            .and_hms_opt(8, 30, 0)
+            .unwrap();
+        let plain = build_record_frame(
+            8000,
+            8,
+            encode_le([4990, 4850, 4340, 4600, 4490, 4315]),
+        );
+        assert!(frame_is_valid(&plain));
+        let record = parse_record(&plain, now).unwrap();
+        assert_eq!(record.impedance_layout, "le40");
+        assert!((body_impedance(&record) - 431.5).abs() < 1e-9);
+        assert_eq!(contact_quality(&record), "ok");
     }
 }
