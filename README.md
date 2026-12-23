@@ -305,4 +305,4 @@ cargo test
 
 ## 许可
 
-MIT，详见 `LICENSE`。
+本项目采用 [MIT + NO CLAUDE License (`MITNC-1.0`)](https://github.com/the-shop/mitnc)（`LicenseRef-MITNC-1.0`）授权，详见 [`LICENSE`](LICENSE)。

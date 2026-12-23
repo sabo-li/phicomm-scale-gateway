@@ -2,10 +2,9 @@
 name = "phicomm-scale-gateway"
 version = "1.0.0"
 edition = "2021"
-license = "MIT"
+license-file = "LICENSE"
 description = "Local gateway & multi-platform client (Web, WeChat Mini Program, Home Assistant) for Phicomm S7/S7P smart scales"
 readme = "README.md"
-homepage = "https://github.com/sabo-li/phicomm-scale-gateway"
 repository = "https://github.com/sabo-li/phicomm-scale-gateway"
 keywords = ["phicomm", "scale", "iot", "home-assistant", "esptouch"]
 categories = ["hardware-support", "web-programming::http-server"]
